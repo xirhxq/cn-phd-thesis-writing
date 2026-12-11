@@ -1,0 +1,86 @@
+# cn-phd-thesis-writing
+
+面向中文工学博士学位论文的写作、体检与去机翻/AI 味润色技能，配套零外部依赖 Python 自动化体检脚本 [`audit_thesis_cn.py`](scripts/audit_thesis_cn.py)。
+
+## 核心能力
+
+- **严苛“零禁用括号”清零**：只保留数学/坐标/区间/公式号、表头单位、子图编号 `(a)(b)`、条款 `（1）` 与全书首次英文全称缩写定义，其余正文、题注、表注、算法、图内与英文摘要非缩写括号一键排查清零。
+- **摆脱机翻腔与电报压缩体**：识别并替换高频代码/金融/ML 移植黑话（`守卫`、`审计`、`槽位`、`兜底`、`回退`、`流水线`、`速度盒`等），破除超长定语链、分号串联与“单句成段”，回归自然白话工科学术体。
+- **拒绝防御式技术膨胀**：严格保持原稿算法、假设条件、实验数据与结论强度，不靠堆砌免责套话应付审查。
+- **通用跨学科自动化体检**：支持 `.tex`（兼容多章结构、符号表、算法伪代码与章节逻辑图）、`.md` / `.txt`（Word 可转存后检测）、绘图脚本/DrawIO 标签与导出 PDF 文本层，并按文本汉字量自适应门槛。
+
+## 安装方法
+
+直接克隆仓库（或下载整目录复制）到对应 AI 工具的技能发现目录下即可生效：
+
+```bash
+# Antigravity / Codex（全局生效）
+git clone https://github.com/xirhxq/cn-phd-thesis-writing.git ~/.agents/skills/cn-phd-thesis-writing
+
+# Claude Code（全局生效）
+git clone https://github.com/xirhxq/cn-phd-thesis-writing.git ~/.claude/skills/cn-phd-thesis-writing
+```
+
+- **仅在单篇论文仓库生效**：克隆至 `<你的论文仓库>/.agents/skills/cn-phd-thesis-writing/`
+- **Cursor**：克隆或复制至 `<项目根目录>/.cursor/skills/cn-phd-thesis-writing/` 或个人规则目录
+
+## 快速上手对话示例
+
+- **只体检诊断（不改原文）**：
+  > 请用 `cn-phd-thesis-writing` 对我这篇第 3 章（`chapters/chapter3.tex`）做一次纯语言与括号体检，运行审计脚本后按 P0/P1/P2 给出修改建议清单，先不要改文件。
+- **分章/全书深度润色**：
+  > 请按 `cn-phd-thesis-writing` 规范润色 `chapters/chapter2.tex`，先把我课题的专有术语与物理例外列给我确认，再开始改写并跑通 `audit_thesis_cn.py` 严格门控。
+- **按范式起草新章节**：
+  > 我准备写第 4 章实验对比与小结，请先加载 `cn-phd-thesis-writing` 的 `section-patterns.md` 帮我搭好论证节奏，并用自然白话工科短句直接起草。
+
+## 命令行独立运行体检脚本
+
+脚本仅使用 Python 3 标准库（Python >= 3.6），无需安装任何第三方依赖：
+
+```bash
+# 1. 扫描整个 LaTeX 论文目录（自动跳过 .git / build / reference-theses）
+python3 scripts/audit_thesis_cn.py /path/to/your-thesis --show-samples
+
+# 2. 扫描单个 Markdown / 纯文本章节（如 Word 导出稿），采用按字数自适应比例门槛
+python3 scripts/audit_thesis_cn.py chapter3.md --mode strict --show-samples
+
+# 3. 挂载本课题自定义词表（见下方 JSON 示例），同时检查绘图脚本与导出的 PDF 文本层
+python3 scripts/audit_thesis_cn.py /path/to/your-thesis \
+  --terms custom_terms.json \
+  --figs /path/to/your-thesis/figures \
+  --pdf /path/to/your-thesis/main.pdf \
+  --show-samples
+```
+
+### `custom_terms.json` 示例
+
+每个研究方向可自定义禁用旧词（如实验阶段别名、口语简称）、白名单缩写（免报英文全称扩展）与严格禁词正则：
+
+```json
+{
+  "allowed_bare_abbr": ["MPC", "PID", "EKF", "SLAM", "ROS", "FPGA"],
+  "banned_regex": {
+    "legacy_shorthand": "测试代号A|临时平台名|旧简称",
+    "unit_jargon": "内测版|老版本"
+  },
+  "preferred_terms": {
+    "实验小车": "无人地面平台",
+    "跑飞": "发散失稳"
+  }
+}
+```
+
+## 目录结构
+
+```text
+cn-phd-thesis-writing/
+├── SKILL.md                              # 核心流程、零禁用括号硬规与验收门控
+├── README.md                             # 安装与 CLI 使用说明
+├── scripts/
+│   └── audit_thesis_cn.py                # 零依赖中文工学学位论文语言与体例体检脚本
+└── references/
+    ├── punctuation-and-syntax.md         # 零禁用括号、标点密度与自然白话句法拆解范式
+    ├── terminology-and-collocations.md   # 机翻/黑话替换、AI词频率与英汉规范搭配词库
+    ├── section-patterns.md               # 题名/摘要/绪论/公式/图表/假设/小结/结论写法
+    └── anti-regression-guardrails.md     # 拆括号与润色防回退六大保真护栏
+```
