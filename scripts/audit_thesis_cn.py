@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generic linguistic, parenthesis, terminology, and style audit for Chinese engineering PhD theses.
+"""Generic linguistic, parenthesis, terminology, numeric-format, and style audit for Chinese engineering PhD theses.
 
 Supports LaTeX projects (.tex), Markdown (.md), plain text (.txt), optional figure sources
 (--figs: Python plotting scripts, .drawio XML, standalone TikZ .tex), and optional PDF text (--pdf).
-Uses only the Python 3 standard library for source checks.
+Uses only the Python 3 standard library (Python 3.6–3.12+) for source checks.
 """
 
 import argparse
@@ -59,12 +59,42 @@ DEFAULT_BANNED_PROSE: List[Tuple[str, str, str]] = [
     ("xd_shorthand", r"\b[1234]D\b", "中文正文展开为“一维/二维/三维/四维”"),
     ("p95_p99", r"\bp9[59]\b", "中文正文改用“95% 分位/99% 分位”"),
     ("date_stamp", r"202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])", "清理正文/图内开发日期戳"),
+    ("jargon_clearance", r"净空", "机场跑道专指除外；机间/通信/走廊改用“安全间距/安全圆盘/安全裕度/走廊安全宽度”"),
+    ("jargon_step_telegraph", r"步间|步满足率|步距(?!离|角)|采样步(?!长|数)", "机理推导用“控制周期内/周期内/约束满足比例”；结果叙述剥离多余步/离散前缀"),
+    ("jargon_chuwei", r"(?<!最)初位", "补全为“初始位置”"),
+    ("jargon_abbr_dist", r"(?:参考|避碰|安全|通信|(?<!号)机间)距(?!离)", "补全中心语为“……距离”"),
+    ("jargon_jiaoxiang", r"角向(?!量)", "改用“方位角/视场角/偏航角方向”"),
+    ("jargon_zhengbi_obj", r"证毕[\u4e00-\u9fff\d]", "不带宾语，改用“证毕。”或“结论 X 得证。”"),
 ]
 
 DEFAULT_BANNED_FIGS: List[Tuple[str, str, str]] = [
-    ("fig_jargon", r"守卫|审计|槽位|硬门|兜底|护栏|证书|回退|流水线|小队|下拍|裕量|速度盒|加速度盒|分量盒|盒约束|误差盘|状态管|安全滤波(?!器|环节)", "图内标签须与正文术语同步"),
+    ("fig_jargon", r"守卫|审计|槽位|硬门|兜底|护栏|证书|回退|流水线|小队|下拍|裕量|速度盒|加速度盒|分量盒|盒约束|误差盘|状态管|安全滤波(?!器|环节)|净空|步间|步满足率|(?<!最)初位", "图内标签须与正文术语同步"),
     ("fig_date", r"202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])", "图内清理开发日期戳"),
 ]
+
+_UNIT_BODY_PAT = (
+    r"(?:\\(?:mathrm|text|si|unit)\s*(?:\{[A-Za-z/%0-9^]+\}|[A-Za-z]{1,4})"
+    r"|(?:kB/s|MB/s|GB/s|m/s|km/h|rad/s|ms|us|ns|km|cm|mm|dm|Hz|kHz|MHz|GHz|kB|MB|GB|mV|mA|kW|kN|Pa|kPa|MPa|rad|deg|kg|mg|min|m|s|B|V|A|W|N|g|h)\b)"
+    r"(?:\s*(?:\^[0-9\-]+|\^\{[0-9\-]+\}|/[A-Za-z0-9\^]+))?"
+)
+_UNIT_AFTER_NUM = r"(?:\\?%|(?:\s*(?:~|\\,)\s*|\s+)" + _UNIT_BODY_PAT + r")"
+_INEQ_OP_PAT = r"(?:<=|>=|<|>|\\le(?![A-Za-z])|\\ge(?![A-Za-z])|\\leq(?![A-Za-z])|\\geq(?![A-Za-z])|≤|≥)"
+
+PROSE_NUM_INEQ_UNIT_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-\\^/{=])\d+(?:\.\d+)?" + _UNIT_AFTER_NUM + r"\$?\s*" + _INEQ_OP_PAT + r"\s*\$?[+-]?\d+(?:\.\d+)?"
+)
+PROSE_NUM_INEQ_PURE_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-\\^/{=])(?:[+-]?\d+\.\d+\$?\s*" + _INEQ_OP_PAT + r"\s*\$?[+-]?\d+(?:\.\d+)?|[+-]?\d+\$?\s*" + _INEQ_OP_PAT + r"\s*\$?[+-]?\d+\.\d+)"
+)
+PROSE_EN_DASH_RANGE_RE = re.compile(
+    r"(?<![A-Za-z0-9_\\])([+-]?\d+(?:\{,\}\d+|\.\d+)?)\$?\s*(?<!-)(?:--|–|\\text\{--\}|\\mbox\{--\})(?!-)\s*\$?([+-]?\d+(?:\{,\}\d+|\.\d+)?)"
+)
+PROSE_THOUSANDS_COMMA_RE = re.compile(
+    r"(?:\d+\{,\}\d{3}(?!\d)|(?<![\[({,\d.\-A-Za-z_\\])\d{1,3},\d{3}(?!\d))"
+)
+PROSE_DIGIT2_ABSTRACT_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-−–—^/{=])2\$?\s*(?:个|项|类|种|方面|部分|问题|缺陷|因素|条件|原因|机理|阶段|层|条)"
+)
 
 AI_WORD_BASE_CAPS: Dict[str, int] = {
     "诱发": 2,
@@ -218,6 +248,10 @@ def check_parens_and_terms(
         "cjk_slash": 0,
         "prose_emdash_collage": 0,
         "long_headings_18": 0,
+        "prose_numeric_ineq": 0,
+        "prose_en_dash_range": 0,
+        "prose_thousands_comma": 0,
+        "prose_digit2_abstract": 0,
     }
     for tag, _, _ in banned_prose:
         counts[tag] = 0
@@ -271,9 +305,9 @@ def check_parens_and_terms(
                 if "\\end{tikzpicture}" in ln:
                     in_tikz = False
                     continue
-                if "\\begin{tabular" in ln:
+                if re.search(r"\\begin\{(?:tabular\*?|tabularx|longtable|tblr|tabu)\}", ln):
                     in_tabular = True
-                if "\\end{tabular" in ln:
+                if re.search(r"\\end\{(?:tabular\*?|tabularx|longtable|tblr|tabu)\}", ln):
                     in_tabular = False
                 if re.search(r"\\begin\{(?:equation|align|gather|multline|cases)\*?\}", ln) or ln.strip() == "\\[":
                     in_math_env = True
@@ -327,7 +361,7 @@ def check_parens_and_terms(
             # Clean syntax args before paren scanning
             ln_clean = ln
             if is_tex:
-                ln_clean = re.sub(r"\\(?:cite|ref|eqref|label|autoref|documentclass|usepackage)\{[^}]*\}", "", ln_clean)
+                ln_clean = re.sub(r"\\(?:cite|ref|eqref|label|autoref|pageref|includegraphics|url|href|documentclass|usepackage)\*?(?:\[[^\]]*\])?\{[^}]*\}", "", ln_clean)
                 ln_clean = re.sub(r"\\cmidrule\([lr]+\)", "", ln_clean)
                 ln_clean = re.sub(r"\\texorpdfstring\{[^}]*\}\{[^}]*\}", " SYM ", ln_clean)
                 ln_clean = re.sub(r"\\item\[\\textnormal\{\(\d+\)\}\]", "", ln_clean)
@@ -349,7 +383,7 @@ def check_parens_and_terms(
                     issues.append(f"[{tag}] {rel}:{lno}: （{inner}） | {ln.strip()[:80]}")
 
             # 2) Half-width prose parentheses outside math
-            is_table_row = (is_tex and (("&" in ln and "\\\\" in ln) or "\\begin{tabular}" in ln_clean)) or (
+            is_table_row = in_tabular or (is_tex and "&" in ln and "\\\\" in ln) or (
                 not is_tex and ln.strip().startswith("|") and ln.strip().endswith("|")
             )
             for _, _, inner in find_matching_parens(ln_nomath, "(", ")"):
@@ -384,6 +418,51 @@ def check_parens_and_terms(
                 for m in re.finditer(r"[\u4e00-\u9fff]\s*--\s*[\u4e00-\u9fff]", ln_nomath):
                     counts["prose_emdash_collage"] += 1
                     issues.append(f"[prose_dash_collage] {rel}:{lno}: {m.group(0)} -> 改用句号拆句或连接词")
+
+            # 4) Precision Chinese numeric/unit/range/count checks (outside TikZ)
+            if not in_tikz:
+                cjk_cnt = len(re.findall(r"[\u4e00-\u9fff]", ln_clean))
+                if cjk_cnt >= (2 if is_table_row else 4):
+                    ineq_spans: List[Tuple[int, int]] = []
+                    for m in PROSE_NUM_INEQ_UNIT_RE.finditer(ln_clean):
+                        ineq_spans.append((m.start(), m.end()))
+                        counts["prose_numeric_ineq"] += 1
+                        issues.append(f"[prose_numeric_ineq] {rel}:{lno}: {m.group(0)} -> 中文正文改用“小于/大于/不超过/低于”")
+                    for m in PROSE_NUM_INEQ_PURE_RE.finditer(ln_clean):
+                        if any(not (m.end() <= s or m.start() >= e) for s, e in ineq_spans):
+                            continue
+                        if re.search(r"=\s*[+-]?$", ln_clean[:m.start()]):
+                            continue
+                        counts["prose_numeric_ineq"] += 1
+                        issues.append(f"[prose_numeric_ineq] {rel}:{lno}: {m.group(0)} -> 中文正文改用“小于/大于/低于/不超过”")
+
+                    for m in PROSE_EN_DASH_RANGE_RE.finditer(ln_clean):
+                        try:
+                            left_v = float(m.group(1).replace("{,}", ""))
+                            right_v = float(m.group(2).replace("{,}", ""))
+                        except ValueError:
+                            continue
+                        if left_v < right_v:
+                            counts["prose_en_dash_range"] += 1
+                            issues.append(f"[prose_en_dash_range] {rel}:{lno}: {m.group(0)} -> 正文用“至/到”，表格用“～”")
+
+                    for m in PROSE_THOUSANDS_COMMA_RE.finditer(ln_clean):
+                        counts["prose_thousands_comma"] += 1
+                        issues.append(f"[prose_thousands_comma] {rel}:{lno}: {m.group(0)} -> 中文正文数字不加英文千分位逗号")
+
+                if cjk_cnt >= 4 and not is_table_row and not in_algo and not is_symbols_file:
+                    for m in PROSE_DIGIT2_ABSTRACT_RE.finditer(ln_clean):
+                        pre = ln_clean[:m.start()].rstrip()
+                        if pre.endswith("$"):
+                            pre = pre[:-1].rstrip()
+                        if pre.endswith("~"):
+                            pre = pre[:-1].rstrip()
+                        if pre.endswith(("=", "第", "图", "表", "链", "式", "章", "节", "题", "步", "例", "注", "款")):
+                            continue
+                        if re.search(r"第\s*[0-9一二三四五六七八九十]+[、，,与和]\s*$", pre):
+                            continue
+                        counts["prose_digit2_abstract"] += 1
+                        issues.append(f"[prose_digit2_abstract] {rel}:{lno}: {m.group(0)} -> 叙述性抽象计数 1–4 改用汉字“两”")
 
     return issues, counts
 
@@ -474,29 +553,40 @@ def check_style_metrics(
         if jinxing_per_10k < 5.0:
             issues.append(f"[low_jinxing] '进行' = {jinxing_per_10k:.2f}/10k < 5.0/10k")
 
-    # Sentence lengths, continuous noun chains, single-sentence paragraphs
+    # Sentence lengths, comma-free clauses, continuous noun chains, single-sentence paragraphs
     sent_lengths: List[int] = []
     sent_ge_100: List[Tuple[str, int, str]] = []
     sent_ge_110: List[Tuple[str, int, str]] = []
+    clauses_ge_35: List[Tuple[str, int, str]] = []
+    clauses_ge_40: List[Tuple[str, int, str]] = []
     noun_chains_16: List[Tuple[str, str]] = []
     total_paras = 0
     single_sent_paras = 0
 
     for rel, raw in texts:
         t = re.sub(
-            r"\\begin\{(?:tabular\*?|equation\*?|align\*?|gather\*?|multline\*?|algorithm\*?)\}.*?\\end\{(?:tabular\*?|equation\*?|align\*?|gather\*?|multline\*?|algorithm\*?)\}",
+            r"\\begin\{(?:tabular\*?|tabularx|longtable|tblr|tabu|array|equation\*?|align\*?|gather\*?|multline\*?|algorithm\*?|tikzpicture)\}.*?\\end\{(?:tabular\*?|tabularx|longtable|tblr|tabu|array|equation\*?|align\*?|gather\*?|multline\*?|algorithm\*?|tikzpicture)\}",
             "。",
             raw,
             flags=re.S,
         )
         t = re.sub(r"\\\[.*?\\\]", "。", t, flags=re.S)
         t = re.sub(r"\$[^$\n]+\$", " M ", t)
+        t = re.sub(r"\\(?:chapter|section|subsection|subsubsection)\*?\{[^}]*\}", "。", t)
+        t = re.sub(r"\\(?:cite|ref|eqref|label|autoref|pageref|includegraphics|url|href)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})?", "", t)
+        t = re.sub(r"\\(?:caption|footnote)\{([^{}]*)\}", r"。\1。", t)
+        for _ in range(2):
+            t = re.sub(r"\\(?:textbf|textit|emph|underline|textrm|text)\{([^{}]*)\}", r"\1", t)
         t = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?(?:\{[^}]*\})?", "", t)
-        # Strip Markdown table rows
-        t = "\n".join(ln for ln in t.splitlines() if not (ln.strip().startswith("|") and ln.strip().endswith("|")))
+        # Strip Markdown and residual LaTeX table rows
+        t = "\n".join(
+            ln for ln in t.splitlines()
+            if not (ln.strip().startswith("|") and ln.strip().endswith("|"))
+            and not ("&" in ln and "\\\\" in ln)
+        )
 
         for seg in re.findall(r"[\u4e00-\u9fff]{16,}", t):
-            if not any(f in seg for f in ("的", "与", "和", "在", "是", "了", "对", "由", "将", "向", "并", "可", "及", "为")):
+            if not any(f in seg for f in ("的", "与", "和", "或", "在", "是", "了", "对", "由", "将", "向", "并", "可", "及", "为")):
                 noun_chains_16.append((rel, seg))
 
         for para in re.split(r"\n\s*\n", t):
@@ -516,8 +606,16 @@ def check_style_metrics(
             if c >= 110:
                 sent_ge_110.append((rel, c, s.strip()[:70]))
 
+        for cl in re.split(r"[，。；：！？\n]", t):
+            cc = len(re.findall(r"[\u4e00-\u9fff]", cl))
+            if cc >= 35:
+                clauses_ge_35.append((rel, cc, cl.strip()[:70]))
+            if cc >= 40:
+                clauses_ge_40.append((rel, cc, cl.strip()[:70]))
+
     avg_sent = sum(sent_lengths) / max(len(sent_lengths), 1)
     ge100_cap = max(1, math.ceil(8 * scale))
+    clauses_40_cap = max(2, math.ceil(15 * scale))
     nc_cap = max(1, math.ceil(5 * scale))
     single_para_pct = (single_sent_paras / max(total_paras, 1)) * 100.0
 
@@ -525,6 +623,8 @@ def check_style_metrics(
         issues.append(f"[sent_ge_110] {len(sent_ge_110)} sentences >= 110 CJK (must be 0)")
     if len(sent_ge_100) > ge100_cap:
         issues.append(f"[sent_ge_100] {len(sent_ge_100)} sentences >= 100 CJK > cap {ge100_cap}")
+    if len(clauses_ge_40) > clauses_40_cap:
+        issues.append(f"[clauses_ge_40] {len(clauses_ge_40)} comma-free clauses >= 40 CJK > cap {clauses_40_cap}")
     if sent_lengths and avg_sent > 68.0:
         issues.append(f"[avg_sent] {avg_sent:.1f} > 68.0 CJK")
     if len(noun_chains_16) > nc_cap:
@@ -537,6 +637,8 @@ def check_style_metrics(
         "avg_sent": round(avg_sent, 2),
         "sent_ge_100": len(sent_ge_100),
         "sent_ge_110": len(sent_ge_110),
+        "clauses_ge_35": len(clauses_ge_35),
+        "clauses_ge_40": len(clauses_ge_40),
         "noun_chains_16": len(noun_chains_16),
         "single_sent_para": f"{single_sent_paras}/{total_paras} ({single_para_pct:.1f}%)",
         "de_per_10k": round(de_per_10k, 2),
@@ -549,6 +651,7 @@ def check_style_metrics(
         "ai_caps": ai_caps_eval,
         "hyperbole_caps": hyper_eval,
         "sent_ge_100_samples": sent_ge_100[:8],
+        "clauses_ge_40_samples": clauses_ge_40[:8],
         "noun_chain_samples": noun_chains_16[:8],
     }
     return issues, metrics
@@ -645,7 +748,7 @@ def check_pdf_text(pdf_path: Path, banned_prose: List[Tuple[str, str, str]]) -> 
         # Stop scanning after References / Bibliography heading if present on later pages
         if pno > max(3, int(len(pages) * 0.7)) and re.search(r"^\s*参\s*考\s*文\s*献\s*$", page_txt, flags=re.M):
             break
-        flat = page_txt.replace("\n", " ")
+        flat = re.sub(r"([\u4e00-\u9fff])[ \t]*\n[ \t]*([\u4e00-\u9fff])", r"\1\2", page_txt).replace("\n", " ")
         for tag, pat, _ in banned_prose:
             if tag in {"xd_shorthand", "p95_p99", "homophone_typo"}:
                 continue
@@ -718,9 +821,9 @@ def main() -> int:
         print(f"=== FILES SCANNED ({len(files)}) ===")
         print(", ".join(f.name for f in files))
         print("=== PARENS & FORMAT COUNTS ===")
-        print({k: pt_counts[k] for k in ("zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18")})
+        print({k: pt_counts[k] for k in ("zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18", "prose_numeric_ineq", "prose_en_dash_range", "prose_thousands_comma", "prose_digit2_abstract")})
         print("=== STYLE & FLOW METRICS ===")
-        for k in ("cjk_n", "avg_sent", "sent_ge_100", "sent_ge_110", "noun_chains_16", "single_sent_para", "de_per_10k", "semi_per_10k", "colon_per_10k", "bei_per_10k", "keyi_per_10k", "jinxing_per_10k", "bold_items_body"):
+        for k in ("cjk_n", "avg_sent", "sent_ge_100", "sent_ge_110", "clauses_ge_35", "clauses_ge_40", "noun_chains_16", "single_sent_para", "de_per_10k", "semi_per_10k", "colon_per_10k", "bei_per_10k", "keyi_per_10k", "jinxing_per_10k", "bold_items_body"):
             print(f"  {k}: {metrics[k]}")
         print(f"  ai_caps: {metrics['ai_caps']}")
         print(f"  hyperbole_caps: {metrics['hyperbole_caps']}")
@@ -737,6 +840,10 @@ def main() -> int:
             if metrics["sent_ge_100_samples"]:
                 print("\n--- LONG SENTENCES (>=100 CJK) ---")
                 for rel, c, snip in metrics["sent_ge_100_samples"]:  # type: ignore[misc]
+                    print(f"  {rel} ({c}字): {snip}...")
+            if metrics["clauses_ge_40_samples"]:
+                print("\n--- LONG CLAUSES (>=40 CJK) ---")
+                for rel, c, snip in metrics["clauses_ge_40_samples"]:  # type: ignore[misc]
                     print(f"  {rel} ({c}字): {snip}...")
             if metrics["noun_chain_samples"]:
                 print("\n--- LONG NOUN CHAINS (>=16 CJK) ---")
