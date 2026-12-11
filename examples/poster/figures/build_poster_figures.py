@@ -125,7 +125,7 @@ def build_fig1() -> None:
     for y, v in zip(y1, norms_vals):
         ax1.text(v + 2.2, y, f"{v}%", va="center", ha="left", fontproperties=_style_font(FP_BOLD, 14.5), color=INK_DARK, zorder=4)
 
-    # Panel 2: Machine-translation / v1.2 jargon rarity across 100 theses
+    # Panel 2: Machine-translation / v1.3 jargon rarity across 100 theses
     jargon_labels = [
         "基线",
         "传统控制用“消融”",
@@ -139,13 +139,15 @@ def build_fig1() -> None:
         "槽位",
         "审计",
         "守卫",
+        "护栏",
+        "越限",
     ]
-    jargon_vals = [15, 6, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0]
+    jargon_vals = [15, 6, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0]
     y2 = list(range(len(jargon_labels)))
 
     ax2.barh(y2, jargon_vals, height=0.64, color=DATA_RED, alpha=0.88, edgecolor="none", zorder=3)
     ax2.set_yticks(y2)
-    ax2.set_yticklabels(jargon_labels, fontproperties=_style_font(FP_MED, 14.2), color=INK_DARK)
+    ax2.set_yticklabels(jargon_labels, fontproperties=_style_font(FP_MED, 13.8), color=INK_DARK)
     ax2.set_xlim(0, 22)
     ax2.set_xticks([0, 5, 10, 15, 20])
     for lbl in ax2.get_xticklabels():

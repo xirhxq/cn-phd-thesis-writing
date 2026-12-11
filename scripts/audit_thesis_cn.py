@@ -16,7 +16,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 SKIP_DIRS = {
     ".git",
@@ -81,11 +81,32 @@ DEFAULT_BANNED_PROSE: List[Tuple[str, str, str]] = [
     ("jargon_yihuiying", r"以回应", "学术语境改用“以解决”"),
     ("jargon_baocuo", r"报错", "优化无可行解语境改用“无解”"),
     ("jargon_shouzhou", r"守住", "改用“严格满足/维持”"),
-    ("jargon_weiyue", r"(?<!不)违约", "优化/约束语境改用“越限/违背”"),
+    ("jargon_weiyue", r"(?<!不)违约", "优化/约束语境改用“超限/违反约束”"),
+    ("jargon_yuexian_yuejie", r"零越限|硬越限|越限|越界", "改用“超限/违反约束/无约束超限/硬约束超限”"),
+    ("jargon_gate", r"(?<!新息)(?<!硬)门控", "非神经网络/注意力语境改用“事件触发/条件判断/判据/验收标准”"),
+    ("jargon_target_buzz", r"靶向", "工科语境改用“面向/针对/以……为目标”"),
+    ("jargon_jiwei", r"真实机位", "改用“真实位置”"),
 ]
 
+CONTEXT_EXEMPT_PATTERNS: Dict[str, Any] = {
+    "jargon_gate": re.compile(r"LSTM|GRU|神经网络|注意力|卷积|Transformer|门控循环|门控线性", re.I),
+    "jargon_target_buzz": re.compile(r"细胞|肿瘤|药物|基因|受体|治疗"),
+}
+
+
+def is_banned_match_exempt(tag: str, text: str, start: int, end: int) -> bool:
+    """Return True when a contextual ban has a legitimate domain term nearby."""
+    ctx_pat = CONTEXT_EXEMPT_PATTERNS.get(tag)
+    if ctx_pat is None:
+        return False
+    window = text[max(0, start - 24) : min(len(text), end + 24)]
+    return bool(ctx_pat.search(window))
+
+
 DEFAULT_BANNED_FIGS: List[Tuple[str, str, str]] = [
-    ("fig_jargon", r"守卫|审计|槽位|硬门|兜底|护栏|证书|回退|流水线|小队|下拍|裕量|余裕|速度盒|加速度盒|分量盒|盒约束|误差盘|状态管|安全滤波(?!器|环节)|净空|步间|步满足率|(?<!最)初位|足印|管束|顶视|协控", "图内标签须与正文术语同步"),
+    ("fig_jargon", r"守卫|审计|槽位|硬门|兜底|护栏|证书|回退|流水线|小队|下拍|裕量|余裕|速度盒|加速度盒|分量盒|盒约束|误差盘|状态管|安全滤波(?!器|环节)|净空|步间|步满足率|(?<!最)初位|足印|管束|顶视|协控|零越限|硬越限|越限|越界|真实机位", "图内标签须与正文术语同步"),
+    ("jargon_gate", r"(?<!新息)(?<!硬)门控", "非神经网络/注意力语境改用“事件触发/条件判断/判据/验收标准”"),
+    ("jargon_target_buzz", r"靶向", "工科语境改用“面向/针对/以……为目标”"),
     ("fig_date", r"202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])", "图内清理开发日期戳"),
 ]
 
@@ -451,6 +472,8 @@ def check_parens_and_terms(
                 else:
                     scan_target = ln_clean
                 for m in re.finditer(pat, scan_target):
+                    if is_banned_match_exempt(tag, scan_target, m.start(), m.end()):
+                        continue
                     counts[tag] += 1
                     issues.append(f"[{tag}] {rel}:{lno}: {m.group(0)} ({hint}) | {ln.strip()[:75]}")
 
@@ -741,6 +764,8 @@ def check_figure_sources(fig_paths: List[Path], banned_figs: List[Tuple[str, str
                         continue
                     for tag, pat, hint in banned_figs:
                         for m in re.finditer(pat, val):
+                            if is_banned_match_exempt(tag, val, m.start(), m.end()):
+                                continue
                             issues.append(f"[fig:{tag}] {fp.name}: {m.group(0)} ({hint}) | {val[:70]}")
                     for _, _, inner in find_matching_parens(val, "（", "）"):
                         if not re.fullmatch(r"\d{1,2}|[a-h]", inner.strip()):
@@ -775,6 +800,8 @@ def check_figure_sources(fig_paths: List[Path], banned_figs: List[Tuple[str, str
 
             for tag, pat, hint in banned_figs:
                 for m in re.finditer(pat, target):
+                    if is_banned_match_exempt(tag, target, m.start(), m.end()):
+                        continue
                     issues.append(f"[fig:{tag}] {fp.name}:{lno}: {m.group(0)} ({hint}) | {target[:75]}")
             for _, _, inner in find_matching_parens(target, "（", "）"):
                 if not re.fullmatch(r"\d{1,2}|[a-h]", inner.strip()):
@@ -814,6 +841,8 @@ def check_pdf_text(pdf_path: Path, banned_prose: List[Tuple[str, str, str]]) -> 
                 continue
             target_txt = flat_no_book if tag == "jargon_quanshu" else flat
             for m in re.finditer(pat, target_txt):
+                if is_banned_match_exempt(tag, target_txt, m.start(), m.end()):
+                    continue
                 issues.append(f"[pdf:{tag}] P{pno}: {m.group(0)}")
     return issues
 
