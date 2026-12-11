@@ -65,10 +65,27 @@ DEFAULT_BANNED_PROSE: List[Tuple[str, str, str]] = [
     ("jargon_abbr_dist", r"(?:参考|避碰|安全|通信|(?<!号)机间)距(?!离)", "补全中心语为“……距离”"),
     ("jargon_jiaoxiang", r"角向(?!量)", "改用“方位角/视场角/偏航角方向”"),
     ("jargon_zhengbi_obj", r"证毕[\u4e00-\u9fff\d]", "不带宾语，改用“证毕。”或“结论 X 得证。”"),
+    ("term_scp", r"顺序凸规划", "改用“序列凸规划”"),
+    ("term_tube_mpc", r"管束\s*MPC", "改用“管道 MPC”"),
+    ("term_footprint", r"足印", "改用“探测范围/覆盖范围”"),
+    ("term_ext_class_k", r"扩展类\s*\$?(?:\\mathcal\{K\}|K(?![A-Za-z]))", "改用“扩展 K 类”"),
+    ("term_top_view", r"顶视", "改用“俯视”"),
+    ("term_normal_vec", r"法向向量", "改用“法向量”"),
+    ("term_active_constr", r"起作用约束", "改用“有效约束”"),
+    ("term_innov_gate", r"新息门控", "改用“新息检验门限”"),
+    ("jargon_quanshu", r"全书", "博士论文正文改用“全文”（参考文献书名除外）"),
+    ("jargon_yuankan", r"原刊", "改用“原文献”"),
+    ("jargon_xiekong", r"协控", "补全为“协同控制”"),
+    ("jargon_yuyu", r"余裕", "改用“裕度/余量”"),
+    ("jargon_diezhi", r"跌至|跌落至", "改用“降至/下降至”"),
+    ("jargon_yihuiying", r"以回应", "学术语境改用“以解决”"),
+    ("jargon_baocuo", r"报错", "优化无可行解语境改用“无解”"),
+    ("jargon_shouzhou", r"守住", "改用“严格满足/维持”"),
+    ("jargon_weiyue", r"(?<!不)违约", "优化/约束语境改用“越限/违背”"),
 ]
 
 DEFAULT_BANNED_FIGS: List[Tuple[str, str, str]] = [
-    ("fig_jargon", r"守卫|审计|槽位|硬门|兜底|护栏|证书|回退|流水线|小队|下拍|裕量|速度盒|加速度盒|分量盒|盒约束|误差盘|状态管|安全滤波(?!器|环节)|净空|步间|步满足率|(?<!最)初位", "图内标签须与正文术语同步"),
+    ("fig_jargon", r"守卫|审计|槽位|硬门|兜底|护栏|证书|回退|流水线|小队|下拍|裕量|余裕|速度盒|加速度盒|分量盒|盒约束|误差盘|状态管|安全滤波(?!器|环节)|净空|步间|步满足率|(?<!最)初位|足印|管束|顶视|协控", "图内标签须与正文术语同步"),
     ("fig_date", r"202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])", "图内清理开发日期戳"),
 ]
 
@@ -94,6 +111,12 @@ PROSE_THOUSANDS_COMMA_RE = re.compile(
 )
 PROSE_DIGIT2_ABSTRACT_RE = re.compile(
     r"(?<![A-Za-z0-9_.\-−–—^/{=])2\$?\s*(?:个|项|类|种|方面|部分|问题|缺陷|因素|条件|原因|机理|阶段|层|条)"
+)
+PROSE_MISSING_COMMA_YOUZHI_RE = re.compile(
+    r"(?<![自理路缘原事])由(?!于|来)[^，。；\n]{1,35}(?<![未已熟周众可感推认通探预获察觉得不])知(?![，。；：识名晓道悉觉情会足])"
+)
+PROSE_DOUBLE_NEGATIVE_VAL_RE = re.compile(
+    r"(?<![A-Za-z0-9_])-[0-9]+(?:\.[0-9]+)?[^，。；\n]{0,16}的负(?:松弛|裕度|余量|误差|斜率|增益)"
 )
 
 AI_WORD_BASE_CAPS: Dict[str, int] = {
@@ -161,7 +184,7 @@ def discover_sources(target: Path) -> Tuple[List[Path], str]:
                 if any(part in SKIP_DIRS for part in cand.parts):
                     continue
                 low_name = cand.name.lower()
-                if any(k in low_name for k in ("ack", "thanks", "pub", "resume", "cover", "title", "spine")):
+                if any(k in low_name for k in ("ack", "thanks", "pub", "resume", "cover", "title", "spine", "bib", "reference")):
                     continue
                 if cand.resolve() not in seen:
                     seen.add(cand.resolve())
@@ -177,6 +200,8 @@ def discover_sources(target: Path) -> Tuple[List[Path], str]:
             p = Path(root) / fn
             if p.suffix.lower() in {".tex", ".md", ".txt"}:
                 if "figures" in str(p).replace("\\", "/") and p.suffix.lower() == ".tex" and "logic" not in p.name:
+                    continue
+                if p.stem.lower() in {"bib", "bibliography", "references"}:
                     continue
                 found.append(p)
     if not found:
@@ -252,6 +277,8 @@ def check_parens_and_terms(
         "prose_en_dash_range": 0,
         "prose_thousands_comma": 0,
         "prose_digit2_abstract": 0,
+        "prose_missing_comma_youzhi": 0,
+        "prose_double_negative_val": 0,
     }
     for tag, _, _ in banned_prose:
         counts[tag] = 0
@@ -275,6 +302,7 @@ def check_parens_and_terms(
         in_math_env = False
         in_tabular = False
         in_tikz = False
+        in_thebibliography = False
         is_symbols_file = ("symbol" in fp.name.lower()) or ("符号" in fp.name)
         if is_tex and fp.name == "main.tex" and "\\begin{document}" in raw_full:
             doc_idx = raw_full.find("\\begin{document}")
@@ -290,6 +318,14 @@ def check_parens_and_terms(
                 continue
 
             if is_tex:
+                if "\\begin{thebibliography}" in ln:
+                    in_thebibliography = True
+                    continue
+                if "\\end{thebibliography}" in ln:
+                    in_thebibliography = False
+                    continue
+                if in_thebibliography or ln.lstrip().startswith("\\bibitem") or re.search(r"\\(?:bibliography|printbibliography|addbibresource)\b", ln):
+                    continue
                 if "\\begin{abstractEn}" in ln or "\\begin{enabstract}" in ln:
                     in_abstract_en = True
                     continue
@@ -320,7 +356,15 @@ def check_parens_and_terms(
                     elif any(k in ln for k in ("（二）", "（三）", "（四）", "\\section")):
                         in_symbols_abbr = False
             else:
-                # Markdown English abstract detection heuristic
+                # Markdown bibliography & English abstract detection heuristic
+                if re.match(r"^#{1,3}\s*(?:参考文献|References|Bibliography)\b", ln.strip(), flags=re.I):
+                    in_thebibliography = True
+                    continue
+                if in_thebibliography:
+                    if re.match(r"^#{1,3}\s+", ln.strip()):
+                        in_thebibliography = False
+                    else:
+                        continue
                 if re.match(r"^#{1,3}\s*Abstract\b", ln.strip(), flags=re.I):
                     in_abstract_en = True
                     continue
@@ -398,8 +442,14 @@ def check_parens_and_terms(
                 issues.append(f"[disallowed_half_paren] {rel}:{lno}: ({s}) | {ln.strip()[:80]}")
 
             # 3) Terminology & formatting checks
+            ln_no_book = re.sub(r"《[^》\n]*》", "", ln_clean)
             for tag, pat, hint in banned_prose:
-                scan_target = ln_nomath if tag in {"xd_shorthand", "p95_p99"} else ln
+                if tag in {"xd_shorthand", "p95_p99"}:
+                    scan_target = ln_nomath
+                elif tag == "jargon_quanshu":
+                    scan_target = ln_no_book
+                else:
+                    scan_target = ln_clean
                 for m in re.finditer(pat, scan_target):
                     counts[tag] += 1
                     issues.append(f"[{tag}] {rel}:{lno}: {m.group(0)} ({hint}) | {ln.strip()[:75]}")
@@ -450,7 +500,16 @@ def check_parens_and_terms(
                         counts["prose_thousands_comma"] += 1
                         issues.append(f"[prose_thousands_comma] {rel}:{lno}: {m.group(0)} -> 中文正文数字不加英文千分位逗号")
 
+                if cjk_cnt >= 4:
+                    for m in PROSE_DOUBLE_NEGATIVE_VAL_RE.finditer(ln_clean):
+                        counts["prose_double_negative_val"] += 1
+                        issues.append(f"[prose_double_negative_val] {rel}:{lno}: {m.group(0)} -> 负号与否定词重复，改用“量为负值的松弛/偏差”或正数表述")
+
                 if cjk_cnt >= 4 and not is_table_row and not in_algo and not is_symbols_file:
+                    for m in PROSE_MISSING_COMMA_YOUZHI_RE.finditer(ln_nomath):
+                        counts["prose_missing_comma_youzhi"] += 1
+                        issues.append(f"[prose_missing_comma_youzhi] {rel}:{lno}: {m.group(0)} -> “由……知”后须补逗号“，”")
+
                     for m in PROSE_DIGIT2_ABSTRACT_RE.finditer(ln_clean):
                         pre = ln_clean[:m.start()].rstrip()
                         if pre.endswith("$"):
@@ -486,14 +545,14 @@ def check_style_metrics(
         if is_tex:
             if "symbol" in fp.name.lower() or fp.name == "main.tex":
                 continue
-            raw = re.sub(r"\\begin\{(?:abstractEn|enabstract)\}.*?\\end\{(?:abstractEn|enabstract)\}", "", raw, flags=re.S)
+            raw = re.sub(r"\\begin\{(?:abstractEn|enabstract|thebibliography)\}.*?\\end\{(?:abstractEn|enabstract|thebibliography)\}", "", raw, flags=re.S)
             raw = strip_tex_comments(raw)
             is_front_or_end = any(k in fp.name.lower() for k in ("abstract", "chapter1", "intro", "conclusion"))
             if not is_front_or_end:
                 bold_items_body += len(re.findall(r"\\item\s*\\textbf\{", raw))
         else:
             raw = mask_markdown_noise(raw)
-            raw = re.sub(r"^#{1,3}\s*Abstract\b.*?(?=^#{1,3}\s+[\u4e00-\u9fff]|\Z)", "", raw, flags=re.I | re.S | re.M)
+            raw = re.sub(r"^#{1,3}\s*(?:Abstract|参考文献|References|Bibliography)\b.*?(?=^#{1,3}\s+[\u4e00-\u9fff]|\Z)", "", raw, flags=re.I | re.S | re.M)
             bold_items_body += len(re.findall(r"^\s*[-*]\s+\*\*[^*]+\*\*[：:]", raw, flags=re.M))
         texts.append((rel, raw))
 
@@ -749,10 +808,12 @@ def check_pdf_text(pdf_path: Path, banned_prose: List[Tuple[str, str, str]]) -> 
         if pno > max(3, int(len(pages) * 0.7)) and re.search(r"^\s*参\s*考\s*文\s*献\s*$", page_txt, flags=re.M):
             break
         flat = re.sub(r"([\u4e00-\u9fff])[ \t]*\n[ \t]*([\u4e00-\u9fff])", r"\1\2", page_txt).replace("\n", " ")
+        flat_no_book = re.sub(r"《[^》]*》", "", flat)
         for tag, pat, _ in banned_prose:
             if tag in {"xd_shorthand", "p95_p99", "homophone_typo"}:
                 continue
-            for m in re.finditer(pat, flat):
+            target_txt = flat_no_book if tag == "jargon_quanshu" else flat
+            for m in re.finditer(pat, target_txt):
                 issues.append(f"[pdf:{tag}] P{pno}: {m.group(0)}")
     return issues
 
@@ -821,7 +882,7 @@ def main() -> int:
         print(f"=== FILES SCANNED ({len(files)}) ===")
         print(", ".join(f.name for f in files))
         print("=== PARENS & FORMAT COUNTS ===")
-        print({k: pt_counts[k] for k in ("zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18", "prose_numeric_ineq", "prose_en_dash_range", "prose_thousands_comma", "prose_digit2_abstract")})
+        print({k: pt_counts[k] for k in ("zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18", "prose_numeric_ineq", "prose_en_dash_range", "prose_thousands_comma", "prose_digit2_abstract", "prose_missing_comma_youzhi", "prose_double_negative_val")})
         print("=== STYLE & FLOW METRICS ===")
         for k in ("cjk_n", "avg_sent", "sent_ge_100", "sent_ge_110", "clauses_ge_35", "clauses_ge_40", "noun_chains_16", "single_sent_para", "de_per_10k", "semi_per_10k", "colon_per_10k", "bei_per_10k", "keyi_per_10k", "jinxing_per_10k", "bold_items_body"):
             print(f"  {k}: {metrics[k]}")
