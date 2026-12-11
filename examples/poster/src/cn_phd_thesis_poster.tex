@@ -1,0 +1,509 @@
+% !TEX program = xelatex
+% =========================================================================
+% A0 Portrait Chinese Academic Poster (841 x 1189 mm) - v5 Zero-Void Edition
+% Typography: 100% Source Han Sans CN (思源黑体 CN) across Latin & CJK,
+% paired with Fira Math + STIX Two Math (portable font discovery).
+% =========================================================================
+\documentclass[12pt]{article}
+\usepackage[paperwidth=841mm,paperheight=1189mm,margin=0mm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{unicode-math}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{qrcode}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,shadings}
+
+% --- Institutional / Partner Logo Toggle (0 = hidden, 1 = shown top-right) ---
+\def\ShowPartnerLogo{0}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\sloppy
+
+% ---------------------------------------------------------
+% Portable Source Han Sans CN (思源黑体 CN) Typography Stack
+% ---------------------------------------------------------
+\IfFileExists{./fonts/SourceHanSansCN-Regular.ttf}{%
+  \def\SHSPath{./fonts/}%
+  \setmainfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+  \setsansfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+  \setCJKmainfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+  \setCJKsansfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+  \newfontfamily\LatinHeavy{SourceHanSansCN-Heavy.ttf}[Path=\SHSPath]%
+  \newCJKfontfamily\CJKHeavy{SourceHanSansCN-Heavy.ttf}[Path=\SHSPath]%
+  \newfontfamily\LatinBold{SourceHanSansCN-Bold.ttf}[Path=\SHSPath]%
+  \newCJKfontfamily\CJKBold{SourceHanSansCN-Bold.ttf}[Path=\SHSPath]%
+  \newfontfamily\LatinMed{SourceHanSansCN-Medium.ttf}[Path=\SHSPath]%
+  \newCJKfontfamily\CJKMed{SourceHanSansCN-Medium.ttf}[Path=\SHSPath]%
+  \newfontfamily\LatinBook{SourceHanSansCN-Regular.ttf}[Path=\SHSPath]%
+  \newCJKfontfamily\CJKBook{SourceHanSansCN-Regular.ttf}[Path=\SHSPath]%
+}{%
+  \IfFileExists{/Library/Fonts/SourceHanSansCN-Regular.ttf}{%
+    \def\SHSPath{/Library/Fonts/}%
+    \setmainfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+    \setsansfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+    \setCJKmainfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+    \setCJKsansfont{SourceHanSansCN-Regular.ttf}[Path=\SHSPath,BoldFont=SourceHanSansCN-Bold.ttf]%
+    \newfontfamily\LatinHeavy{SourceHanSansCN-Heavy.ttf}[Path=\SHSPath]%
+    \newCJKfontfamily\CJKHeavy{SourceHanSansCN-Heavy.ttf}[Path=\SHSPath]%
+    \newfontfamily\LatinBold{SourceHanSansCN-Bold.ttf}[Path=\SHSPath]%
+    \newCJKfontfamily\CJKBold{SourceHanSansCN-Bold.ttf}[Path=\SHSPath]%
+    \newfontfamily\LatinMed{SourceHanSansCN-Medium.ttf}[Path=\SHSPath]%
+    \newCJKfontfamily\CJKMed{SourceHanSansCN-Medium.ttf}[Path=\SHSPath]%
+    \newfontfamily\LatinBook{SourceHanSansCN-Regular.ttf}[Path=\SHSPath]%
+    \newCJKfontfamily\CJKBook{SourceHanSansCN-Regular.ttf}[Path=\SHSPath]%
+  }{%
+    \setmainfont{Source Han Sans CN}[BoldFont={Source Han Sans CN Bold}]%
+    \setsansfont{Source Han Sans CN}[BoldFont={Source Han Sans CN Bold}]%
+    \setCJKmainfont{Source Han Sans CN}[BoldFont={Source Han Sans CN Bold}]%
+    \setCJKsansfont{Source Han Sans CN}[BoldFont={Source Han Sans CN Bold}]%
+    \newfontfamily\LatinHeavy{Source Han Sans CN Heavy}%
+    \newCJKfontfamily\CJKHeavy{Source Han Sans CN Heavy}%
+    \newfontfamily\LatinBold{Source Han Sans CN Bold}%
+    \newCJKfontfamily\CJKBold{Source Han Sans CN Bold}%
+    \newfontfamily\LatinMed{Source Han Sans CN Medium}%
+    \newCJKfontfamily\CJKMed{Source Han Sans CN Medium}%
+    \newfontfamily\LatinBook{Source Han Sans CN}%
+    \newCJKfontfamily\CJKBook{Source Han Sans CN}%
+  }%
+}
+
+\newcommand{\FontHeavy}{\CJKHeavy\LatinHeavy}
+\newcommand{\FontBold}{\CJKBold\LatinBold}
+\newcommand{\FontMed}{\CJKMed\LatinMed}
+\newcommand{\FontBook}{\CJKBook\LatinBook}
+
+\setmathfont{FiraMath-Regular.otf}
+\setmathfont{STIXTwoMath-Regular.otf}[range={\mathcal,\mathbfcal,\mathfrak}]
+
+% Weight-matched minus sign for bold numeric deltas
+\newcommand{\MedMinus}{\raisebox{0.27ex}{\rule{0.44em}{0.105em}}\kern0.04em}
+
+% Clean colored badge helpers (zero Type-3 / missing-glyph risk)
+\newcommand{\NumBadge}[2][PrimaryDeep]{%
+  \tikz[baseline=(n.base)]\node[fill=#1,text=white,rounded corners=1.4mm,
+    inner xsep=2.0mm,inner ysep=0.9mm,font=\FontBold\fontsize{16.5}{18.5}\selectfont](n){#2};%
+}
+\newcommand{\DotMark}[1][PrimaryTone]{%
+  \raisebox{0.35ex}{\tikz\fill[#1] (0,0) circle (1.35mm);}\kern1.8mm%
+}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ---------------------------------------------------------
+% Semantic Color Tokens (Shared with Fig. 1 & Fig. 2)
+% ---------------------------------------------------------
+\definecolor{InkDark}{HTML}{161F2B}
+\definecolor{InkBody}{HTML}{24303F}
+\definecolor{InkMute}{HTML}{4E5E70}
+\definecolor{Hairline}{HTML}{B2C2D4}
+\definecolor{CardBorder}{HTML}{C4D2E0}
+\definecolor{RowRule}{HTML}{CFD9E6}
+
+\definecolor{PrimaryDeep}{HTML}{0B4B5C}
+\definecolor{PrimaryTone}{HTML}{0D5B6E}
+\definecolor{SecondaryDeep}{HTML}{242754}
+\definecolor{SecondaryTone}{HTML}{32366E}
+\definecolor{HeaderMint}{HTML}{A2EFE5}
+\definecolor{CanvasTint}{HTML}{EEF2F7}
+
+\definecolor{DataBlue}{HTML}{1752A4}
+\definecolor{DataRed}{HTML}{BA2B2B}
+\definecolor{AccentAmber}{HTML}{D97706}
+\definecolor{WashPrimary}{HTML}{CCE7EC}
+\definecolor{WashSlate}{HTML}{E6EDF5}
+\definecolor{WashRed}{HTML}{FBE3E3}
+\definecolor{WashTeal}{HTML}{DFF2F4}
+
+% Full-width section box with solid banner header
+\newcommand{\PosterSection}[7]{%
+  \fill[white, fill opacity=0.98] (#1,#2) rectangle (#3,#4);
+  \draw[Hairline, line width=0.45mm] (#1,#2) rectangle (#3,#4);
+  \fill[#6] (#1,#2) rectangle (#3,#2+#7);
+  \node[anchor=west, inner sep=0pt, text=white,
+        font=\FontBold\fontsize{32}{35}\selectfont]
+        at (#1+10, #2+#7/2) {#5};
+}
+
+% Inner figure frame
+\newcommand{\FigFrame}[4]{%
+  \fill[white] (#1,#2) rectangle (#3,#4);
+  \draw[CardBorder, line width=0.35mm] (#1,#2) rectangle (#3,#4);
+}
+
+\begin{document}
+\begin{tikzpicture}[remember picture, overlay, x=1mm, y=-1mm, shift={(current page.north west)}]
+
+% =========================================================
+% BACKGROUND & HEADER BANNER (y: 0 -> 124 mm)
+% =========================================================
+\fill[CanvasTint] (0,0) rectangle (841,1189);
+\shade[left color=PrimaryDeep, right color=SecondaryDeep] (0,0) rectangle (841,124);
+
+\node[anchor=west, inner sep=0pt, text=HeaderMint, font=\FontMed\fontsize{22.5}{26}\selectfont]
+      at (22, 15.5) {中文工学博士学位论文开源写作技能 \qquad 思源黑体全矢量中文学术展板 \qquad 版本 1.2};
+
+\ifnum\ShowPartnerLogo=1
+  % Optional institutional or lab logo block at top-right
+\fi
+
+\node[anchor=north west, inner sep=0pt, text width=660mm, align=left,
+      text=white, font=\FontHeavy\fontsize{60}{66}\selectfont]
+      at (22, 26.5) {让中文工科博士论文学会“说中文”};
+
+\node[anchor=north west, inner sep=0pt, text width=660mm, align=left,
+      text=HeaderMint, font=\FontBold\fontsize{28.5}{34}\selectfont]
+      at (22, 59.5) {cn-phd-thesis-writing：零禁用括号、去机翻黑话与自然白话写作规范};
+
+\node[anchor=north west, inner sep=0pt, text=white, font=\FontMed\fontsize{22.5}{26}\selectfont]
+      at (22, 87) {开源仓库：https://github.com/xirhxq/cn-phd-thesis-writing \qquad 许可协议：MIT License};
+
+\node[anchor=north west, inner sep=0pt, text=white, opacity=0.92, font=\FontBook\fontsize{20.5}{24}\selectfont]
+      at (22, 105.5) {实证基础：百篇中文工学博士学位论文统计规律 \qquad 兼容格式：LaTeX、Markdown、纯文本与导出 PDF 文本层};
+
+% Right QR Code card in header
+\fill[white, rounded corners=2.2mm] (700, 11) rectangle (819, 113);
+\draw[HeaderMint, line width=0.45mm, rounded corners=2.2mm] (700, 11) rectangle (819, 113);
+\node[anchor=north, inner sep=0pt] at (759.5, 16.5) {%
+  {\color{InkDark}\qrcode[height=72mm]{https://github.com/xirhxq/cn-phd-thesis-writing}}%
+};
+\node[anchor=south, inner sep=0pt, text=PrimaryDeep, font=\FontBold\fontsize{19}{22}\selectfont]
+      at (759.5, 108) {扫码一键获取 Skill};
+
+% =========================================================
+% SECTION 1: MOTIVATION & EMPIRICAL DIAGNOSIS (y: 132 -> 306 mm)
+% =========================================================
+\PosterSection{22}{132}{819}{306}{1. 问题背景与百篇中文工学博士论文实证诊断}{PrimaryDeep}{19}
+
+\node[anchor=north west, inner sep=0pt, text width=412mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{26.2}{34.8}\selectfont] at (32, 157) {%
+  当前工科博士生常先撰写英文期刊论文再回译为中文学位论文，或直接借助大模型扩写，致使初稿中{\FontBold\color{DataRed}机翻黑话、电报压缩体与防御式长括号}并存。典型病灶表现为平均句长突破百字、条件与数据被强塞入圆括号、图题与正文术语割裂，导致工作扎实而语言生硬。\\[3.4mm]
+  为让学位论文回归地道中文表达，本项目面向百篇不同高校与工程方向的博士论文开展定量统计与逐句拆解，提炼出通用可迁移的{\FontBold\color{PrimaryTone}自然白话工科学术体}准则。如图~1 所示，高水平论文普遍保留“其中”“如图所示”“式中……为……”等衔接词，而“守卫”“审计”“槽位”“违约”与“步距”在百篇真文中均零出现。
+};
+
+% 3-card empirical KPI strip at bottom-left of Section 1 (y: 243 -> 299 mm)
+\fill[WashSlate] (32, 243) rectangle (164, 299);
+\fill[PrimaryDeep] (32, 243) rectangle (164, 246.2);
+\draw[CardBorder, line width=0.35mm] (32, 243) rectangle (164, 299);
+\node[anchor=north, text=PrimaryDeep, font=\FontHeavy\fontsize{42}{44}\selectfont] at (98, 248.5) {60.1 字};
+\node[anchor=center, text=InkDark, font=\FontBold\fontsize{22.0}{24.5}\selectfont] at (98, 275.5) {百篇平均句长参考值};
+\node[anchor=south, text=InkMute, font=\FontBook\fontsize{18.5}{21}\selectfont] at (98, 295.5) {终稿须稳居 68 字以下};
+
+\fill[WashSlate] (172, 243) rectangle (304, 299);
+\fill[DataRed] (172, 243) rectangle (304, 246.2);
+\draw[CardBorder, line width=0.35mm] (172, 243) rectangle (304, 299);
+\node[anchor=north, text=DataRed, font=\FontHeavy\fontsize{42}{44}\selectfont] at (238, 248.5) {0 处};
+\node[anchor=center, text=InkDark, font=\FontBold\fontsize{22.0}{24.5}\selectfont] at (238, 275.5) {正文与图表禁用括号};
+\node[anchor=south, text=InkMute, font=\FontBook\fontsize{18.5}{21}\selectfont] at (238, 295.5) {正文图题表注全部清零};
+
+\fill[WashSlate] (312, 243) rectangle (444, 299);
+\fill[DataBlue] (312, 243) rectangle (444, 246.2);
+\draw[CardBorder, line width=0.35mm] (312, 243) rectangle (444, 299);
+\node[anchor=north, text=DataBlue, font=\FontHeavy\fontsize{42}{44}\selectfont] at (378, 248.5) {16.6 次};
+\node[anchor=center, text=InkDark, font=\FontBold\fontsize{22.0}{24.5}\selectfont] at (378, 275.5) {百篇万字分号参考线};
+\node[anchor=south, text=InkMute, font=\FontBook\fontsize{18.5}{21}\selectfont] at (378, 295.5) {严控每万字不超过 20 次};
+
+% Right Figure 1 (exact 1:1 print scale)
+\FigFrame{454}{157}{811}{289}
+\node[anchor=center, inner sep=0pt] at (632.5, 223) {%
+  \includegraphics[width=353mm, height=128mm, keepaspectratio]{../figures/fig1_jargon_vs_norms.pdf}%
+};
+\node[anchor=north west, inner sep=0pt, text width=355mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{18.0}{21.5}\selectfont] at (454, 292.5) {%
+  {\FontBold\color{InkDark}图~1.} 百篇中文工学博士论文规范学术衔接词覆盖率与机翻黑话罕见度统计。
+};
+
+% =========================================================
+% SECTION 2: ARCHITECTURE, ZERO-PAREN RULE & GUARDRAILS (y: 314 -> 608 mm)
+% =========================================================
+\PosterSection{22}{314}{819}{608}{2. 技能渐进式架构、零禁用括号硬规与六道保真护栏}{SecondaryDeep}{19}
+
+% Top Workflow Architecture Diagram (y: 339 -> 427 mm)
+\fill[WashSlate] (32, 339) rectangle (809, 427);
+\draw[CardBorder, line width=0.35mm] (32, 339) rectangle (809, 427);
+
+% Left entry node (enlarged typography to fill node cleanly)
+\fill[SecondaryDeep, rounded corners=1.8mm] (42, 347) rectangle (196, 419);
+\node[anchor=north, text=HeaderMint, font=\FontBold\fontsize{28.0}{31}\selectfont] at (119, 353) {SKILL.md 入口};
+\node[anchor=north, text width=144mm, align=center, text=white, font=\FontMed\fontsize{25.0}{33.5}\selectfont] at (119, 374) {%
+  自然白话靶向\\零禁用括号硬规\\三分支完成门控
+};
+
+% Middle 3 branch nodes (enlarged typography, zero middot chains)
+\fill[white, rounded corners=1.5mm] (220, 346) rectangle (452, 367.5);
+\draw[PrimaryDeep, line width=0.4mm, rounded corners=1.5mm] (220, 346) rectangle (452, 367.5);
+\node[anchor=west, text=PrimaryDeep, font=\FontBold\fontsize{21.2}{24}\selectfont] at (227, 356.8) {分支 A 体检模式：只定量诊断，不改原稿};
+
+\fill[white, rounded corners=1.5mm] (220, 372.2) rectangle (452, 393.8);
+\draw[DataBlue, line width=0.4mm, rounded corners=1.5mm] (220, 372.2) rectangle (452, 393.8);
+\node[anchor=west, text=DataBlue, font=\FontBold\fontsize{21.2}{24}\selectfont] at (227, 383.0) {分支 B 润色模式：锁术语重塑句法后复验};
+
+\fill[white, rounded corners=1.5mm] (220, 398.5) rectangle (452, 420.0);
+\draw[SecondaryTone, line width=0.4mm, rounded corners=1.5mm] (220, 398.5) rectangle (452, 420.0);
+\node[anchor=west, text=SecondaryTone, font=\FontBold\fontsize{21.2}{24}\selectfont] at (227, 409.2) {分支 C 起草模式：按模块范式与短句落笔};
+
+% Arrows entry -> branches
+\draw[->, >=Latex, line width=0.7mm, SecondaryDeep] (196, 383) -- (208, 383) |- (220, 356.8);
+\draw[->, >=Latex, line width=0.7mm, SecondaryDeep] (196, 383) -- (220, 383);
+\draw[->, >=Latex, line width=0.7mm, SecondaryDeep] (196, 383) -- (208, 383) |- (220, 409.2);
+
+% Right 4 references + audit script gate
+\fill[WashPrimary, rounded corners=1.5mm] (474, 346) rectangle (633, 370);
+\draw[PrimaryTone, line width=0.35mm, rounded corners=1.5mm] (474, 346) rectangle (633, 370);
+\node[anchor=center, text width=154mm, align=center, text=InkDark, font=\FontMed\fontsize{20.5}{23.5}\selectfont] at (553.5, 358) {标点与句法范式参考\\[-0.4mm]{\FontBook\fontsize{17.8}{20.0}\selectfont punctuation-and-syntax}};
+
+\fill[WashPrimary, rounded corners=1.5mm] (640, 346) rectangle (799, 370);
+\draw[PrimaryTone, line width=0.35mm, rounded corners=1.5mm] (640, 346) rectangle (799, 370);
+\node[anchor=center, text width=154mm, align=center, text=InkDark, font=\FontMed\fontsize{20.5}{23.5}\selectfont] at (719.5, 358) {黑话替换与动宾搭配\\[-0.4mm]{\FontBook\fontsize{17.8}{20.0}\selectfont terminology-and-collocations}};
+
+\fill[WashPrimary, rounded corners=1.5mm] (474, 374) rectangle (633, 398);
+\draw[PrimaryTone, line width=0.35mm, rounded corners=1.5mm] (474, 374) rectangle (633, 398);
+\node[anchor=center, text width=154mm, align=center, text=InkDark, font=\FontMed\fontsize{20.5}{23.5}\selectfont] at (553.5, 386) {博士论文各版块范式\\[-0.4mm]{\FontBook\fontsize{17.8}{20.0}\selectfont section-patterns}};
+
+\fill[WashPrimary, rounded corners=1.5mm] (640, 374) rectangle (799, 398);
+\draw[PrimaryTone, line width=0.35mm, rounded corners=1.5mm] (640, 374) rectangle (799, 398);
+\node[anchor=center, text width=154mm, align=center, text=InkDark, font=\FontMed\fontsize{20.5}{23.5}\selectfont] at (719.5, 386) {六道防回退保真护栏\\[-0.4mm]{\FontBook\fontsize{17.8}{20.0}\selectfont anti-regression-guardrails}};
+
+\fill[PrimaryDeep, rounded corners=1.5mm] (474, 402) rectangle (799, 420.5);
+\node[anchor=center, text=white, font=\FontBold\fontsize{20.0}{22.5}\selectfont] at (636.5, 411.2) {零依赖门控脚本 audit\_thesis\_cn.py：按万字阈值自检，退出码 0 放行};
+
+% Arrows branches -> references/gate
+\draw[->, >=Latex, line width=0.7mm, PrimaryDeep] (452, 356.8) -- (474, 358.0);
+\draw[->, >=Latex, line width=0.7mm, DataBlue] (452, 383.0) -- (474, 386.0);
+\draw[->, >=Latex, line width=0.7mm, SecondaryTone] (452, 409.2) -- (474, 411.2);
+
+% Bottom-Left Card: Zero Disallowed Parens (x: 32 -> 414 mm, y: 433 -> 601 mm)
+\fill[white] (32, 433) rectangle (414, 601);
+\draw[CardBorder, line width=0.38mm] (32, 433) rectangle (414, 601);
+\fill[PrimaryDeep] (32, 433) rectangle (414, 447);
+\node[anchor=west, text=white, font=\FontBold\fontsize{22.5}{25}\selectfont] at (41, 440) {第一硬规：零禁用括号白名单与拆解四招};
+
+% Sub-block 1: 6 Allowed
+\fill[WashTeal] (41, 452) rectangle (405, 501);
+\fill[PrimaryTone] (41, 452) rectangle (44.5, 501);
+\node[anchor=north west, text=PrimaryDeep, font=\FontBold\fontsize{21.5}{24.5}\selectfont] at (50, 454.5) {仅允许保留的 6 类合法括号};
+\node[anchor=north west, inner sep=0pt, text width=172mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{20.2}{25.5}\selectfont] at (50, 466.5) {%
+  \NumBadge[PrimaryDeep]{1} 数学式、坐标、区间与式号\\
+  \NumBadge[PrimaryDeep]{3} 多子图序号 {\FontMed a. b.} 等标注\\
+  \NumBadge[PrimaryDeep]{5} 全文首次英文全称与缩写
+};
+\node[anchor=north west, inner sep=0pt, text width=172mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{20.2}{25.5}\selectfont] at (228, 466.5) {%
+  \NumBadge[PrimaryDeep]{2} 表格表头物理量纲单位\\
+  \NumBadge[PrimaryDeep]{4} 条款序号与符号表分块号\\
+  \NumBadge[PrimaryDeep]{6} 符号表“主要缩略语”分块
+};
+
+% Sub-block 2: 7 Disallowed
+\fill[WashRed] (41, 506) rectangle (405, 561);
+\fill[DataRed] (41, 506) rectangle (44.5, 561);
+\node[anchor=north west, text=DataRed, font=\FontBold\fontsize{21.5}{24.5}\selectfont] at (50, 508.5) {必须 100\% 清零的 7 类禁用括号};
+\node[anchor=north west, inner sep=0pt, text width=350mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{19.8}{24.8}\selectfont] at (50, 520.5) {%
+  \DotMark[DataRed]{\FontMed 正文解释补丁括号}：强行塞入正文的前置条件与审稿补充说明。\\
+  \DotMark[DataRed]{\FontMed 数据与交叉引用括号}：括号内样本分母、对照数值及“如图或见第 X 节”。\\
+  \DotMark[DataRed]{\FontMed 图题表注与图内括号}：图题表题、图例注释与英文摘要非缩写括号。\\
+  \DotMark[DataRed]{\FontMed 重复缩写展开}：同一英文缩略语在首次定义后二次括注或紧邻图题展开。
+};
+
+% Sub-block 3: 4 Rewrite Remedies
+\fill[WashSlate] (41, 566) rectangle (405, 596);
+\draw[CardBorder, line width=0.3mm] (41, 566) rectangle (405, 596);
+\node[anchor=north west, inner sep=0pt, text width=350mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{20.2}{25.2}\selectfont] at (49, 570.5) {%
+  {\FontBold\color{PrimaryTone}拆解四招：}① {\FontMed 融入主句}“如图 3.4 所示”；② {\FontMed 其中引出}“其中增益取 1.5”；③ {\FontMed 独立短句}拆分实验补充；④ 超过 20 字的工程说明升格为正式{\FontMed “注”环境}。
+};
+
+% Bottom-Right Card: 6 Anti-Regression Guardrails (x: 424 -> 809 mm, y: 433 -> 601 mm)
+\fill[white] (424, 433) rectangle (809, 601);
+\draw[CardBorder, line width=0.38mm] (424, 433) rectangle (809, 601);
+\fill[SecondaryDeep] (424, 433) rectangle (809, 447);
+\node[anchor=west, text=white, font=\FontBold\fontsize{22.5}{25}\selectfont] at (433, 440) {六道防回退与客观保真护栏};
+
+% 6 uniform micro-cards filling y: 452 -> 596 mm evenly
+\fill[WashSlate] (433, 452) rectangle (800, 474.4);
+\node[anchor=west, inner sep=0pt, text width=358mm, align=left, text=InkBody, font=\FontBook\fontsize{20.5}{24.8}\selectfont] at (439, 463.2) {%
+  \NumBadge[SecondaryTone]{1} {\FontBold\color{SecondaryDeep}防残句与破折号碎片：}拆括号不硬插主句中部，多条件于句尾另起或用“其中”引出。
+};
+
+\fill[white] (433, 476.3) rectangle (800, 498.7);
+\draw[RowRule, line width=0.25mm] (433, 476.3) rectangle (800, 498.7);
+\node[anchor=west, inner sep=0pt, text width=358mm, align=left, text=InkBody, font=\FontBook\fontsize{20.5}{24.8}\selectfont] at (439, 487.5) {%
+  \NumBadge[SecondaryTone]{2} {\FontBold\color{SecondaryDeep}防机械凑指标塞“的”字：}保持“单机参数扫描”“名义加速度”，仅在长定语层次留“的”。
+};
+
+\fill[WashSlate] (433, 500.6) rectangle (800, 523.0);
+\node[anchor=west, inner sep=0pt, text width=358mm, align=left, text=InkBody, font=\FontBook\fontsize{20.5}{24.8}\selectfont] at (439, 511.8) {%
+  \NumBadge[SecondaryTone]{3} {\FontBold\color{SecondaryDeep}防全局替换误伤物理例外：}动笔前锁定移动节点与固定锚点等实物区别及双单元编组。
+};
+
+\fill[white] (433, 524.9) rectangle (800, 547.3);
+\draw[RowRule, line width=0.25mm] (433, 524.9) rectangle (800, 547.3);
+\node[anchor=west, inner sep=0pt, text width=358mm, align=left, text=InkBody, font=\FontBook\fontsize{20.5}{24.8}\selectfont] at (439, 536.1) {%
+  \NumBadge[SecondaryTone]{4} {\FontBold\color{SecondaryDeep}防改写导致符号与量纲失真：}核对梯度正负号、坐标系轴序及中位耗时与单次极值统计口径。
+};
+
+\fill[WashSlate] (433, 549.2) rectangle (800, 571.6);
+\node[anchor=west, inner sep=0pt, text width=358mm, align=left, text=InkBody, font=\FontBook\fontsize{20.5}{24.8}\selectfont] at (439, 560.4) {%
+  \NumBadge[SecondaryTone]{5} {\FontBold\color{SecondaryDeep}坚决拦截防御式技术膨胀：}绝不私自新增免责脚注、理论假设或要求补跑未规划的额外仿真。
+};
+
+\fill[white] (433, 573.5) rectangle (800, 596.0);
+\draw[RowRule, line width=0.25mm] (433, 573.5) rectangle (800, 596.0);
+\node[anchor=west, inner sep=0pt, text width=358mm, align=left, text=InkBody, font=\FontBook\fontsize{20.5}{24.8}\selectfont] at (439, 584.8) {%
+  \NumBadge[SecondaryTone]{6} {\FontBold\color{SecondaryDeep}跨载体全链同步与零溢出：}正文、摘要、符号表、图题、算法与绘图源码同改并目视复检。
+};
+
+% =========================================================
+% SECTION 3: QUANTITATIVE EVOLUTION & REWRITES (y: 616 -> 1037 mm)
+% =========================================================
+\PosterSection{22}{616}{819}{1037}{3. 实证量化演进与跨工科“说中文”改写对照}{PrimaryDeep}{19}
+
+% Top-Left Figure 2 (1:1 scale, y: 642 -> 776 mm)
+\FigFrame{32}{642}{454}{776}
+\node[anchor=center, inner sep=0pt] at (243, 709) {%
+  \includegraphics[width=418mm, height=130mm, keepaspectratio]{../figures/fig2_evolution_metrics.pdf}%
+};
+\node[anchor=north west, inner sep=0pt, text width=422mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{18.0}{21.5}\selectfont] at (32, 779.5) {%
+  {\FontBold\color{InkDark}图~2.} 某七万字级工科博士论文经五轮系统整改后的句法演进，虚线为百篇实证参考基准。
+};
+
+% Top-Right Table 1 (aligned with Fig. 2 bottom at 789 mm, y: 642 -> 789 mm)
+\node[anchor=north west, inner sep=0pt, text=InkDark, font=\FontBold\fontsize{21.5}{24.5}\selectfont] at (464, 642) {%
+  表~1. 五轮实证文本同口径量化演进对比
+};
+\node[anchor=north west, inner sep=0pt] at (464, 654.5) {%
+  \begin{minipage}{345mm}
+  \FontBook\fontsize{20.2}{24.4}\selectfont
+  \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}%
+  \renewcommand{\arraystretch}{1.65}%
+  \setlength{\tabcolsep}{2.8pt}%
+  \begin{tabularx}{\linewidth}{Lccccc}
+    \toprule
+    \rowcolor{WashSlate}
+    {\FontBold 指标名称，单位} & {\FontBold 初稿} & {\FontBold 二轮} & {\FontBold 三轮} & {\FontBold 五轮} & {\FontBold 净变化} \\
+    \midrule
+    平均句长，字/句 & 100.5 & 82.3 & 54.0 & {\FontBold\color{PrimaryDeep}53.6} & {\FontBold\color{PrimaryDeep}\MedMinus 46.7\%} \\
+    \rowcolor{WashSlate}
+    超长句占比 >80字，\% & 47.4 & 35.1 & 13.2 & {\FontBold\color{PrimaryDeep}12.4} & {\FontBold\color{PrimaryDeep}\MedMinus 35.0 pt} \\
+    极长句占比 >120字，\% & 24.9 & 17.9 & 5.6 & {\FontBold\color{PrimaryDeep}4.4} & {\FontBold\color{PrimaryDeep}\MedMinus 20.5 pt} \\
+    \rowcolor{WashSlate}
+    分号密度，次/万字 & 54.0 & 44.5 & 14.1 & {\FontBold\color{PrimaryDeep}17.3} & {\FontBold\color{PrimaryDeep}\MedMinus 68.0\%} \\
+    冒号密度，次/万字 & 47.8 & 41.7 & 20.8 & {\FontBold\color{PrimaryDeep}21.9} & {\FontBold\color{PrimaryDeep}\MedMinus 54.2\%} \\
+    \rowcolor{WashSlate}
+    去眉“的”密度，次/万字 & 121.0 & 127.0 & 214.4 & {\FontBold\color{DataBlue}218.2} & {\FontBold\color{DataBlue}+80.3\%} \\
+    \rowcolor{WashPrimary}
+    {\FontBold 禁用正文图内括号，处} & 117 & 42 & 0 & {\FontBold\color{PrimaryDeep}0} & {\FontBold\color{PrimaryDeep}100\% 清零} \\
+    \bottomrule
+  \end{tabularx}
+  \end{minipage}
+};
+\node[anchor=north west, inner sep=0pt, text width=345mm, align=left,
+      text=InkMute, font=\FontBook\fontsize{18.4}{22.8}\selectfont] at (464, 775.5) {%
+  注：基于某七万字级工科博士论文约七万汉字正文同口径统计，五轮终稿已通过严格模式零禁用括号、零超百字句、零超长分句、零禁词与全页出版级矢量字体核验。
+};
+
+% Bottom Full-Width Before/After Table 2 (y: 795 -> 1030 mm, 8 crisp cross-engineering rows)
+\node[anchor=north west, inner sep=0pt, text=InkDark, font=\FontBold\fontsize{22.0}{25.0}\selectfont] at (32, 795) {%
+  表~2. 跨工科方向通用“说中文”典型句式与黑话改写对照，覆盖控制、机器人、信号感知与优化等领域，全面消除括号补丁、电报体、机翻黑话与量纲错配问题
+};
+\node[anchor=north west, inner sep=0pt] at (32, 806) {%
+  \begin{minipage}{777mm}
+  \FontBook\fontsize{22.4}{28.4}\selectfont
+  \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}%
+  \renewcommand{\arraystretch}{1.58}%
+  \setlength{\tabcolsep}{6.5pt}%
+  \begin{tabularx}{\linewidth}{@{}>{\columncolor{WashSlate}\raggedright\arraybackslash\FontMed}p{84mm}>{\columncolor{WashRed}\raggedright\arraybackslash}p{338mm}>{\columncolor{WashTeal}\raggedright\arraybackslash}X@{}}
+    \toprule
+    \rowcolor{WashSlate}
+    {\FontBold 病灶类型} & {\leavevmode\FontBold\color{DataRed}修改前：括号堆叠、机翻腔与电报体} & {\leavevmode\FontBold\color{PrimaryDeep}修改后：地道自然白话工科学术体} \\
+    \midrule
+    长括号补丁与甩图 &
+    实验结果表明闭环误差收敛（在 20 组随机试验中常规误差均低于 0.15 m，但传感器遮挡期间由于缺少量测更新，瞬时误差会升至 0.42 m，见图 4.3）。 &
+    实验结果表明，闭环系统在强扰动下能够维持预期收敛特性。如图 4.3 所示，在 20 组试验中常规跟踪误差均低于 0.15 m；在传感器遮挡期间，系统因缺乏量测更新使瞬时误差短时增至 0.42 m。 \\
+    \midrule
+    电报体与硬拼斜杠 &
+    本节对标称/退化两工况开展 10 对（20 次运行）受控消融对比；算法若遇不可行即触发兜底护栏，达成 100.00\% 完扫。 &
+    本节在标称工况与退化工况下分别开展 10 对共 20 次受控对比试验。当极端初态无可行解时，控制器切换至应急保护律并输出最小越限指令，全部试验未发生越界，覆盖率达 100\%。 \\
+    \midrule
+    机翻主语与被字句 &
+    图 3.6 展示了所提方法与基线在 3D 复杂环境下的规划对比结果，从中可以看出碰撞风险被完全消除，p95 耗时降至 3.4 ms。 &
+    如图 3.6 所示，在三维复杂环境中，所提方法规划得到的轨迹与障碍物始终保持安全距离。同时，融合算法在机载平台的 95\% 分位耗时降至 3.4 ms，较集中式方案缩短 61.5\%。 \\
+    \midrule
+    紧凑超长名词链 &
+    该方法有效避免了多智能体高频局部通信时变拓扑引起的异步观测数据重用与协方差过度收敛的恶性退化。 &
+    该方法有效抑制了多智能体拓扑切换期间因异步数据重复融合而引发的协方差过度收敛，避免过度自信导致的局部位置估计失稳。 \\
+    \midrule
+    国标区间与去离散化 &
+    在 4--12 机标称工况的 10,000 个采样步中，步间欧式间距稳守 0.14 m < 0.20 m，达成步满足率 100.00\%。 &
+    在 4 至 12 机的标称工况中，10000 个周期内的欧氏距离小于 0.2 m，全程均低于 0.14 m，约束满足比例达到 100\%。 \\
+    \midrule
+    施受倒置与悬垂句 &
+    为验证算法性能，实验结果汇总于表 4.2；同时将理想参考约束引入定位不确定性时，仍需确保最小距大于 1.2 m。 &
+    为验证算法性能，本文开展对比试验并将结果汇总于表 4.2；同时，在理想参考约束中引入定位不确定性时，最小距离仍大于 1.2 m。 \\
+    \midrule
+    错字混用与量纲错配 &
+    由式 2.3 知显示形式保证速度矢量速率不超限；将状态约束塞入输入受限于，且产生 -0.02 m 的负裕量。 &
+    由式 2.3 知，显式形式确保三维速度矢量幅值满足状态约束，并避免与执行器输入边界混用，当前控制裕度偏差为 -0.02 m。 \\
+    \midrule
+    防御免责自白套话 &
+    需要说明的是，受限于实验条件，本方法尚未在更大规模集群下检验，因此本节结论仅在当前设定内成立，不作外推保证。 &
+    本节在十至三十节点规模的仿真与试验中验证了所提算法的有效性与安全边界；更大规模编队扩展受通信带宽与机载算力预算限制。 \\
+    \bottomrule
+  \end{tabularx}
+  \end{minipage}
+};
+
+% =========================================================
+% SECTION 4: SECTION PATTERNS & QUICKSTART (y: 1045 -> 1175 mm)
+% =========================================================
+\PosterSection{22}{1045}{819}{1175}{4. 学位论文关键版块写法速查与一分钟开源上手}{SecondaryDeep}{18}
+
+% Left: 5 Core Section Patterns (balanced 2-line items filling y: 1068 -> 1168 mm)
+\node[anchor=north west, inner sep=0pt, text width=414mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{22.2}{27.6}\selectfont] at (32, 1068) {%
+  \DotMark[PrimaryDeep]{\FontBold 题名与“1+N”摘要：}题名定语直指核心方法与对象；摘要单段总领全局并逐章完成动机、手段与指标四要素闭环，不写硬件型号、超参数与免责尾句。\\[2.0mm]
+  \DotMark[PrimaryDeep]{\FontBold 绪论综述与问题凝练：}文献综述按技术流派归纳共性瓶颈并配方法对比表；凝练工程关键技术问题，慎用“科学问题”，不将所提方法写进问题定义。\\[2.0mm]
+  \DotMark[PrimaryDeep]{\FontBold 公式推演五步法：}严格按物理动机交代、关键推导不跳步、式中符号与量纲说明、物理意义阐释及极端工况无奇异检验五步展开。\\[2.0mm]
+  \DotMark[PrimaryDeep]{\FontBold 图表互证与两级假设：}先文后图并配 6 至 18 字无括号短题，反常拐点与失效边界必须物理归因，用正式“注”环境替代正文长括号。\\[2.0mm]
+  \DotMark[PrimaryDeep]{\FontBold 小结与结论写法：}各章小结按机理、指标、前提与过渡四步收束；全篇结论重写跨章协同突破，区分仿真与试验边界并指明三大方向。
+};
+
+% Divider line
+\draw[Hairline, line width=0.45mm] (456, 1068) -- (456, 1168);
+
+% Right: 1-Minute Install & CLI Quickstart (balanced fill y: 1068 -> 1168 mm)
+\node[anchor=north west, inner sep=0pt, text=PrimaryDeep, font=\FontBold\fontsize{22.2}{25.2}\selectfont] at (466, 1068) {%
+  一分钟克隆安装与命令行零依赖自动化体检
+};
+
+\fill[WashSlate, rounded corners=1.5mm] (466, 1081) rectangle (809, 1143);
+\draw[CardBorder, line width=0.35mm, rounded corners=1.5mm] (466, 1081) rectangle (809, 1143);
+\node[anchor=north west, inner sep=0pt, text width=332mm, align=left,
+      text=InkDark, font=\FontMed\fontsize{19.4}{26.0}\selectfont] at (474, 1088) {%
+  {\color{InkMute}\# 1. 一键克隆至全局技能目录，即装即用}\\
+  git clone https://github.com/xirhxq/cn-phd-thesis-writing.git \textbackslash\\
+  \quad \textasciitilde/.agents/skills/cn-phd-thesis-writing\\[2.4mm]
+  {\color{InkMute}\# 2. 对全书或单章运行严格体检，可选挂载自定义词表、图件与 PDF}\\
+  python3 scripts/audit\_thesis\_cn.py your\_thesis --mode strict --show-samples
+};
+
+\node[anchor=north west, inner sep=0pt, text width=343mm, align=left,
+      text=InkBody, font=\FontBook\fontsize{21.5}{27.8}\selectfont] at (466, 1148) {%
+  \DotMark[SecondaryTone]{\FontBold 跨方向零耦合扩展：}支持通过 {\FontMed --terms custom\_terms.json} 挂载各自学科禁词表、首选术语与合法缩写，按文本万字数等比缩放阈值，遵循 MIT 协议开源。
+};
+
+\end{tikzpicture}
+\end{document}

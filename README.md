@@ -76,12 +76,26 @@ python3 scripts/audit_thesis_cn.py /path/to/your-thesis \
 ```text
 cn-phd-thesis-writing/
 ├── SKILL.md                              # 核心流程、零禁用括号硬规与验收门控
-├── README.md                             # 安装与 CLI 使用说明
+├── README.md                             # 安装、CLI 使用说明与学术海报速览
 ├── scripts/
 │   └── audit_thesis_cn.py                # 零依赖中文工学学位论文语言、格式与句法体检脚本
-└── references/
-    ├── punctuation-and-syntax.md         # 零禁用括号、标点/数字微纪律与自然白话句法拆解范式
-    ├── terminology-and-collocations.md   # 机翻/黑话替换、AI词频率与英汉规范搭配词库
-    ├── section-patterns.md               # 题名/摘要/绪论/公式/图表/假设/小结/结论写法
-    └── anti-regression-guardrails.md     # 拆括号与润色防回退六大保真护栏
+├── references/
+│   ├── punctuation-and-syntax.md         # 零禁用括号、标点/数字微纪律与自然白话句法拆解范式
+│   ├── terminology-and-collocations.md   # 机翻/黑话替换、AI词频率与英汉规范搭配词库
+│   ├── section-patterns.md               # 题名/摘要/绪论/公式/图表/假设/小结/结论写法
+│   └── anti-regression-guardrails.md     # 拆括号与润色防回退六大保真护栏
+└── examples/
+    └── poster/                           # A0 思源黑体全矢量中文学术海报、预览图与可移植源码
 ```
+
+## 学术海报速览（A0 思源黑体全矢量）
+
+基于本技能在百篇中文工学博士学位论文与多轮全书润色实践中的实证统计，仓库内置出版级 A0 竖版全矢量中文学术展板（全篇采用思源黑体 CN、1:1 物理尺度矢量图、零禁用括号与零空洞排版）：
+
+- **印刷级 A0 矢量 PDF**：[`examples/poster/cn-phd-thesis-writing-poster-A0.pdf`](examples/poster/cn-phd-thesis-writing-poster-A0.pdf)
+- **高清预览图**：[`examples/poster/cn-phd-thesis-writing-poster-A0-preview.png`](examples/poster/cn-phd-thesis-writing-poster-A0-preview.png)
+- **可移植 XeLaTeX 源码**：[`examples/poster/src/cn_phd_thesis_poster.tex`](examples/poster/src/cn_phd_thesis_poster.tex)（配套矢量图脚本 [`examples/poster/figures/build_poster_figures.py`](examples/poster/figures/build_poster_figures.py)）
+
+<p align="center">
+  <img src="examples/poster/cn-phd-thesis-writing-poster-A0-preview.png" alt="cn-phd-thesis-writing A0 中文学术海报预览" width="720"/>
+</p>
