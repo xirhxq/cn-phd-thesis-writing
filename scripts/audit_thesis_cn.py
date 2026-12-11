@@ -320,7 +320,7 @@ def check_parens_and_terms(
         in_abstract_en = False
         in_algo = False
         in_symbols_abbr = False
-        in_math_env = False
+        math_depth = 0
         in_tabular = False
         in_tikz = False
         in_thebibliography = False
@@ -366,10 +366,12 @@ def check_parens_and_terms(
                     in_tabular = True
                 if re.search(r"\\end\{(?:tabular\*?|tabularx|longtable|tblr|tabu)\}", ln):
                     in_tabular = False
-                if re.search(r"\\begin\{(?:equation|align|gather|multline|cases)\*?\}", ln) or ln.strip() == "\\[":
-                    in_math_env = True
-                if re.search(r"\\end\{(?:equation|align|gather|multline|cases)\*?\}", ln) or ln.strip() == "\\]":
-                    in_math_env = False
+                math_opens = len(re.findall(r"\\begin\{(?:equation|align|gather|multline|flalign|alignat|cases|bmatrix|pmatrix|vmatrix|split|aligned)\*?\}", ln)) + (1 if ln.strip() == "\\[" else 0)
+                math_closes = len(re.findall(r"\\end\{(?:equation|align|gather|multline|flalign|alignat|cases|bmatrix|pmatrix|vmatrix|split|aligned)\*?\}", ln)) + (1 if ln.strip() == "\\]" else 0)
+                was_closing_only = math_closes > 0 and math_opens == 0 and math_depth - math_closes <= 0
+                math_depth = max(0, math_depth + math_opens - math_closes)
+                in_math_env = math_depth > 0
+                if was_closing_only:
                     continue
                 if is_symbols_file:
                     if "缩略语" in ln:
