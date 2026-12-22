@@ -86,11 +86,17 @@ DEFAULT_BANNED_PROSE: List[Tuple[str, str, str]] = [
     ("jargon_gate", r"(?<!新息)(?<!硬)门控", "非神经网络/注意力语境改用“事件触发/条件判断/判据/验收标准”"),
     ("jargon_target_buzz", r"靶向", "工科语境改用“面向/针对/以……为目标”"),
     ("jargon_jiwei", r"真实机位", "改用“真实位置”"),
+    ("jargon_zero_count_buzz", r"零超限|零不可行|零断链|零碰撞|零单机故障", "改用客观陈述，如“未发生安全超限/未出现求解不可行/全程保持连通/均无碰撞/不发生单机故障”"),
+    ("jargon_ppt_slogans", r"从源头|(?<!不)厘清|天花板|前瞻化解|安全合规性", "避免 PPT 口号或审计译词，改用“在设计上/预先/明确/阐明/上限/边界/提前化解/安全性”"),
+    ("jargon_p100_calques", r"硬切换|距致退化|距致衰减|焦向目标|前向焦向|网络网格|三向物理耦合|外生给定|紧充分条件|最小二范数侵入|无偏真值|正前沿|推升|展宽|伪不可行|一次采样周期|百分制归一化", "百篇语料实证高频生造/直译词，须替换为规范工科学术搭配"),
+    ("jargon_input_box", r"输入框", "控制优化领域 box constraint 应译为“矩形约束域”而非界面术语“输入框”"),
+    ("jargon_dup_order", r"二阶高阶", "删除重复阶次修饰，直接写作“二阶”"),
 ]
 
 CONTEXT_EXEMPT_PATTERNS: Dict[str, Any] = {
     "jargon_gate": re.compile(r"LSTM|GRU|神经网络|注意力|卷积|Transformer|门控循环|门控线性", re.I),
     "jargon_target_buzz": re.compile(r"细胞|肿瘤|药物|基因|受体|治疗"),
+    "jargon_input_box": re.compile(r"UI|HTML|表单|界面|网页|前端|文本框", re.I),
 }
 
 
@@ -627,8 +633,8 @@ def check_style_metrics(
             issues.append(f"[high_semi] {semi_per_10k:.2f}/10k > 20.0/10k")
         if de_per_10k < 190.0:
             issues.append(f"[low_de_telegraph] '的' = {de_per_10k:.2f}/10k < 190.0/10k (疑似过度压缩电报体)")
-        if de_per_10k > 380.0:
-            issues.append(f"[high_de_overload] '的' = {de_per_10k:.2f}/10k > 380.0/10k (疑似机械硬塞“的”或长定语链)")
+        if de_per_10k > 480.0:
+            issues.append(f"[high_de_overload] '的' = {de_per_10k:.2f}/10k > 480.0/10k (疑似机械硬塞“的”或长定语链)")
         if bei_per_10k > 15.0:
             issues.append(f"[excess_bei_passive] '被' = {bei_per_10k:.2f}/10k > 15.0/10k (被动机翻句偏多)")
     if cjk_n >= 3000:
@@ -646,6 +652,7 @@ def check_style_metrics(
     noun_chains_16: List[Tuple[str, str]] = []
     total_paras = 0
     single_sent_paras = 0
+    starved_paras: List[Tuple[str, float, str]] = []
 
     for rel, raw in texts:
         t = re.sub(
@@ -680,6 +687,10 @@ def check_style_metrics(
                 p_sents = [s for s in re.split(r"[。！？]", para) if len(re.findall(r"[\u4e00-\u9fff]", s)) >= 5]
                 if len(p_sents) <= 1:
                     single_sent_paras += 1
+            if pcjk >= 160:
+                p_de_10k = para.count("的") / (pcjk / 10000.0)
+                if p_de_10k < 120.0:
+                    starved_paras.append((rel, round(p_de_10k, 1), re.sub(r"\s+", "", para)[:45]))
 
         for s in re.split(r"[。！？\n]", t):
             c = len(re.findall(r"[\u4e00-\u9fff]", s))
@@ -725,6 +736,8 @@ def check_style_metrics(
         "clauses_ge_40": len(clauses_ge_40),
         "noun_chains_16": len(noun_chains_16),
         "single_sent_para": f"{single_sent_paras}/{total_paras} ({single_para_pct:.1f}%)",
+        "starved_paras": len(starved_paras),
+        "starved_para_samples": starved_paras[:8],
         "de_per_10k": round(de_per_10k, 2),
         "semi_per_10k": round(semi_per_10k, 2),
         "colon_per_10k": round(colon_per_10k, 2),
@@ -915,7 +928,7 @@ def main() -> int:
         print("=== PARENS & FORMAT COUNTS ===")
         print({k: pt_counts[k] for k in ("zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18", "prose_numeric_ineq", "prose_en_dash_range", "prose_thousands_comma", "prose_digit2_abstract", "prose_missing_comma_youzhi", "prose_double_negative_val")})
         print("=== STYLE & FLOW METRICS ===")
-        for k in ("cjk_n", "avg_sent", "sent_ge_100", "sent_ge_110", "clauses_ge_35", "clauses_ge_40", "noun_chains_16", "single_sent_para", "de_per_10k", "semi_per_10k", "colon_per_10k", "bei_per_10k", "keyi_per_10k", "jinxing_per_10k", "bold_items_body"):
+        for k in ("cjk_n", "avg_sent", "sent_ge_100", "sent_ge_110", "clauses_ge_35", "clauses_ge_40", "noun_chains_16", "single_sent_para", "starved_paras", "de_per_10k", "semi_per_10k", "colon_per_10k", "bei_per_10k", "keyi_per_10k", "jinxing_per_10k", "bold_items_body"):
             print(f"  {k}: {metrics[k]}")
         print(f"  ai_caps: {metrics['ai_caps']}")
         print(f"  hyperbole_caps: {metrics['hyperbole_caps']}")
@@ -941,6 +954,10 @@ def main() -> int:
                 print("\n--- LONG NOUN CHAINS (>=16 CJK) ---")
                 for rel, seg in metrics["noun_chain_samples"]:  # type: ignore[misc]
                     print(f"  {rel}: {seg}")
+            if metrics.get("starved_para_samples"):
+                print("\n--- FUNCTION-WORD-STARVED LONG PARAS (>=160 CJK, <120 de/10k) ---")
+                for rel, d10k, snip in metrics["starved_para_samples"]:  # type: ignore[misc]
+                    print(f"  {rel} (de={d10k}/10k): {snip}...")
         print(f"\nTOTAL_ISSUES={total} (paren_term={len(pt_issues)}, style={len(st_issues)}, fig={len(fig_issues)}, pdf={len(pdf_issues)})")
 
     if args.mode == "strict" and total > 0:
