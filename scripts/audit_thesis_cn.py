@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Generic linguistic, parenthesis, terminology, numeric-format, and style audit for Chinese engineering PhD theses.
+"""Generic linguistic, parenthesis, terminology, numeric-format, and style audit for Chinese engineering PhD theses (v1.6).
+
+Calibrated empirically against 4 graduated engineering PhD LaTeX sources and 100 passed PhD PDFs (T1=36, T2=15, T3=49).
+Strict mode enforces true hard-failure baselines (alien code/OS jargon, 实证/越限/p95/p99/降低X倍, >=50-CJK defensive
+parentheses, objective typos, and PDF U+037E Greek question mark artifacts), while relaxing over-strict style metrics
+(约为/首次/显著/极大/保守/高达/1D-4D/展示了/——, short non-enum parens, sentence length, semicolon density, and
+de-density) into calm report-only warnings so authors avoid producing telegraphic low-function-word prose.
 
 Supports LaTeX projects (.tex), Markdown (.md), plain text (.txt), optional figure sources
 (--figs: Python plotting scripts, .drawio XML, standalone TikZ .tex), and optional PDF text (--pdf).
@@ -42,59 +48,73 @@ DEFAULT_BARE_ABBR: Set[str] = {
 FIRST_ABBR_PAT = re.compile(r"^[A-Za-z][A-Za-z0-9\-/\s']+,\s*[A-Za-z][A-Za-z0-9\-/\s]+$")
 
 DEFAULT_BANNED_PROSE: List[Tuple[str, str, str]] = [
-    ("jargon_guard", r"守卫", "改用“切换判据/激活条件/允许条件/边界约束”"),
-    ("jargon_audit", r"审计", "改用“检验/离线核查/逐帧核验/安全性验证”"),
-    ("jargon_slot", r"槽位", "改用“编队站位/过渡站位/队形节点/目标位置”"),
-    ("jargon_fallback", r"回退", "改用“退守/切换至备选策略/应急改选”"),
-    ("jargon_hardgate_etc", r"硬门控|硬门|兜底|保底|可防御|叙事|护栏|伪认证", "改用正式控制/工程描述词，避免脚本与口语黑话"),
+    ("jargon_guard", r"守卫", "改用“切换判据/激活条件/允许条件/边界约束”（百篇 1/100）"),
+    ("jargon_audit", r"审计", "改用“检验/离线核查/逐帧核验/安全性验证”（百篇 0/100）"),
+    ("jargon_slot", r"槽位", "改用“编队站位/过渡站位/队形节点/目标位置”（百篇 0/100）"),
+    ("jargon_fallback", r"回退", "改用“退守/折返/切换至备选策略/应急改选”（百篇 2/100）"),
+    ("jargon_hardgate_etc", r"硬门控|硬门|兜底|保底|可防御|叙事|护栏|伪认证", "改用正式控制/工程描述词，避免脚本与口语黑话（百篇 0/100）"),
     ("jargon_pipeline", r"流水线", "非硬件指令/总线时改用“并行调度/多阶段协同流程”"),
+    ("jargon_beat_row", r"硬行|第\s*[kK]\s*拍|逐拍|单拍|下拍|当拍", "改用“硬约束/控制周期内/下一控制周期/逐控制周期”"),
+    ("jargon_shizheng", r"(?<!事)实证(?!明)", "百篇独立词 0/100（排除“事实证明”）；工科改用“试验验证/定量检验/数值结果”"),
+    ("grammar_reduce_times", r"(?:降低|减少|缩短|压缩)(?:了)?[^，。；！？\n]{0,20}?倍(?!增|长)", "中文病句（百篇 1/100）：数值缩小应改用“降至……的 1/X”或百分比降幅"),
     ("jargon_box_calque", r"速度盒|加速度盒|分量盒|盒约束|误差盘|状态管", "改用“幅值约束/输入饱和约束/误差有界闭球/状态演化包络”（仅支持函数推导处可留“矩形约束域”）"),
-    ("jargon_colloquial", r"完扫|发车|入融|退盘|出盘|破平|留锁|快攻慢放|摊薄|拉扯|爆出|解套|破局|压垮|吞噬|托举|封堵|乐观崩塌|锁存|放行|护航|走查|下拍|当拍|逐拍", "改用书面工科学术表达"),
-    ("jargon_fig_shows", r"(?:图|表)\s*[0-9A-Za-z.\-]+展示了", "英文直译句式，改用“如图 X 所示/图 X 给出了/如表 X 所列”"),
-    ("bare_filter", r"安全滤波(?!器|环节)", "补全中心语为“安全滤波器”或“安全优化层”"),
+    ("jargon_colloquial", r"完扫|发车|入融|退盘|出盘|破平|留锁|快攻慢放|摊薄|拉扯|爆出|解套|破局|压垮|吞噬|托举|封堵|乐观崩塌|锁存|放行|护航|走查", "改用书面工科学术表达"),
+    ("bare_filter", r"安全滤波(?!器|环节|层)", "补全中心语为“安全滤波器”或“安全优化层”"),
     ("bare_hard_soft", r"硬安全(?!约束|边界|集|集合|域|性)|软任务(?!目标|约束|代价|项|权重|梯度|控制)", "补全中心语，如“硬安全约束/软任务目标”"),
-    ("yuliang_legacy", r"裕量", "稳定性/可行性边界统一用“裕度”，能量/空间冗余视语境用“余量”"),
-    ("translit_legacy", r"利普希茨|李雅普诺夫", "建议统一使用英文人名 Lipschitz / Lyapunov"),
     ("homophone_typo", r"显式地|隐式地|显示方程|震荡收敛|算法震荡|上镜图", "核对“显式/显示”“振荡/震荡”“上境图/上镜图”及多余“地”字"),
-    ("xd_shorthand", r"\b[1234]D\b", "中文正文展开为“一维/二维/三维/四维”"),
-    ("p95_p99", r"\bp9[59]\b", "中文正文改用“95% 分位/99% 分位”"),
+    ("p95_p99", r"\bp9[59]\b", "中文正文改用“95% 分位/99% 分位”（百篇 0/100）"),
     ("date_stamp", r"202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])", "清理正文/图内开发日期戳"),
-    ("jargon_clearance", r"净空", "机场跑道专指除外；机间/通信/走廊改用“安全间距/安全圆盘/安全裕度/走廊安全宽度”"),
-    ("jargon_step_telegraph", r"步间|步满足率|步距(?!离|角)|采样步(?!长|数)", "机理推导用“控制周期内/周期内/约束满足比例”；结果叙述剥离多余步/离散前缀"),
+    ("jargon_step_telegraph", r"步间|步满足率|步距(?!离|角)|采样步(?!长|数)", "机理推导用“控制周期内/周期内/约束满足比例”；结果叙述剥离多余步/离散前缀（百篇 2/100）"),
     ("jargon_chuwei", r"(?<!最)初位", "补全为“初始位置”"),
     ("jargon_abbr_dist", r"(?:参考|避碰|安全|通信|(?<!号)机间)距(?!离)", "补全中心语为“……距离”"),
-    ("jargon_jiaoxiang", r"角向(?!量)", "改用“方位角/视场角/偏航角方向”"),
     ("jargon_zhengbi_obj", r"证毕[\u4e00-\u9fff\d]", "不带宾语，改用“证毕。”或“结论 X 得证。”"),
-    ("term_scp", r"顺序凸规划", "改用“序列凸规划”"),
-    ("term_tube_mpc", r"管束\s*MPC", "改用“管道 MPC”"),
-    ("term_footprint", r"足印", "改用“探测范围/覆盖范围”"),
-    ("term_ext_class_k", r"扩展类\s*\$?(?:\\mathcal\{K\}|K(?![A-Za-z]))", "改用“扩展 K 类”"),
-    ("term_top_view", r"顶视", "改用“俯视”"),
-    ("term_normal_vec", r"法向向量", "改用“法向量”"),
-    ("term_active_constr", r"起作用约束", "改用“有效约束”"),
-    ("term_innov_gate", r"新息门控", "改用“新息检验门限”"),
-    ("jargon_quanshu", r"全书", "博士论文正文改用“全文”（参考文献书名除外）"),
-    ("jargon_yuankan", r"原刊", "改用“原文献”"),
-    ("jargon_xiekong", r"协控", "补全为“协同控制”"),
-    ("jargon_yuyu", r"余裕", "改用“裕度/余量”"),
-    ("jargon_diezhi", r"跌至|跌落至", "改用“降至/下降至”"),
-    ("jargon_yihuiying", r"以回应", "学术语境改用“以解决”"),
-    ("jargon_baocuo", r"报错", "优化无可行解语境改用“无解”"),
-    ("jargon_shouzhou", r"守住", "改用“严格满足/维持”"),
-    ("jargon_weiyue", r"(?<!不)违约", "优化/约束语境改用“超限/违反约束”"),
-    ("jargon_yuexian_yuejie", r"零越限|硬越限|越限|越界", "改用“超限/违反约束/无约束超限/硬约束超限”"),
+    ("jargon_yuexian_yuejie", r"零越限|硬越限|越限|越界", "改用“超限/违反约束/无约束超限/硬约束超限”（越限 0/100，越界 3/100）"),
     ("jargon_gate", r"(?<!新息)(?<!硬)门控", "非神经网络/注意力语境改用“事件触发/条件判断/判据/验收标准”"),
-    ("jargon_target_buzz", r"靶向", "工科语境改用“面向/针对/以……为目标”"),
+    ("jargon_target_buzz", r"靶向", "工科语境改用“面向/针对/以……为目标”（百篇 0/100）"),
     ("jargon_jiwei", r"真实机位", "改用“真实位置”"),
-    ("jargon_zero_count_buzz", r"零超限|零不可行|零断链|零碰撞|零单机故障", "改用客观陈述，如“未发生安全超限/未出现求解不可行/全程保持连通/均无碰撞/不发生单机故障”"),
-    ("jargon_ppt_slogans", r"从源头|(?<!不)厘清|天花板|前瞻化解|安全合规性", "避免 PPT 口号或审计译词，改用“在设计上/预先/明确/阐明/上限/边界/提前化解/安全性”"),
-    ("jargon_p100_calques", r"硬切换|距致退化|距致衰减|焦向目标|前向焦向|网络网格|三向物理耦合|外生给定|紧充分条件|最小二范数侵入|无偏真值|正前沿|推升|展宽|伪不可行|一次采样周期|百分制归一化", "百篇语料实证高频生造/直译词，须替换为规范工科学术搭配"),
-    ("jargon_input_box", r"输入框", "控制优化领域 box constraint 一般译为“幅值约束/输入饱和约束”（几何支撑推导可留“矩形约束域”）而非界面术语“输入框”"),
+    ("jargon_input_box", r"输入框", "控制优化领域 box constraint 译为“幅值约束/输入饱和约束”（几何支撑推导可留“矩形约束域”）"),
     ("jargon_dup_order", r"二阶高阶", "删除重复阶次修饰，直接写作“二阶”"),
     ("jargon_os_calque", r"互斥仲裁|仲裁锁|互斥锁|流水推进", "非操作系统/数据库语境改用“互斥分配/冲突消解/分段并行推进”"),
-    ("jargon_nonstandard_opt", r"箱体约束|盒式约束|对偶乘子", "优化/控制语境优先用“幅值约束/输入饱和约束/拉格朗日乘子”（几何支撑推导可留“矩形约束域”）"),
-    ("jargon_ablation_calque", r"机制对照|模块对比", "百篇语料 0/100 生造词，改用“对比分析/对比仿真/对比实验/灵敏度分析”"),
+    ("jargon_nonstandard_opt", r"箱体约束|盒式约束|对偶乘子", "优化/控制语境优先用“幅值约束/输入饱和约束/拉格朗日乘子”"),
+    ("jargon_ablation_calque", r"机制对照|模块对比", "改用“对比分析/对比仿真/对比实验/灵敏度分析”"),
 ]
+
+# v1.6 calibrated report-only terms (common in graduated PhD theses; never fail --mode strict)
+DEFAULT_WARN_PROSE: List[Tuple[str, str, str]] = [
+    ("jargon_fig_shows", r"(?:图|表)\s*[0-9A-Za-z.\-]+\s*展示了", "建议改用“如图 X 所示/图 X 给出了/如表 X 所列”（百篇 29/100，仅提醒）"),
+    ("xd_shorthand", r"\b[1234]D\b", "正文建议展开为“一维/二维/三维/四维”（百篇 46/100，仅提醒）"),
+    ("jargon_clearance", r"净空", "机场跑道专指除外；机间/通信/走廊建议改用“安全间距/安全裕度”"),
+    ("jargon_jiaoxiang", r"角向(?!量)", "建议改用“方位角/视场角/偏航角方向”"),
+    ("yuliang_legacy", r"裕量", "稳定性/可行性边界建议统一用“裕度”（能量/空间可留“余量”）"),
+    ("translit_legacy", r"利普希茨|李雅普诺夫", "建议统一英文人名 Lipschitz / Lyapunov"),
+    ("term_scp", r"顺序凸规划", "建议改用“序列凸规划”"),
+    ("term_tube_mpc", r"管束\s*MPC", "建议改用“管道 MPC”"),
+    ("term_footprint", r"足印", "建议改用“探测范围/覆盖范围”"),
+    ("term_ext_class_k", r"扩展类\s*\$?(?:\\mathcal\{K\}|K(?![A-Za-z]))", "建议改用“扩展 K 类”"),
+    ("term_top_view", r"顶视", "建议改用“俯视”"),
+    ("term_normal_vec", r"法向向量", "建议改用“法向量”"),
+    ("term_active_constr", r"起作用约束", "建议改用“有效约束”"),
+    ("term_innov_gate", r"新息门控", "建议改用“新息检验门限”"),
+    ("jargon_quanshu", r"全书", "博士论文正文建议改用“全文”（参考文献书名除外）"),
+    ("jargon_yuankan", r"原刊", "建议改用“原文献”"),
+    ("jargon_xiekong", r"协控", "建议补全为“协同控制”"),
+    ("jargon_yuyu", r"余裕", "建议改用“裕度/余量”"),
+    ("jargon_diezhi", r"跌至|跌落至", "建议改用“降至/下降至”"),
+    ("jargon_yihuiying", r"以回应", "建议改用“以解决”"),
+    ("jargon_baocuo", r"报错", "优化无解语境建议改用“无解”"),
+    ("jargon_shouzhou", r"守住", "建议改用“严格满足/维持”"),
+    ("jargon_weiyue", r"(?<!不)违约", "优化/约束语境建议改用“超限/违反约束”"),
+    ("jargon_zero_count_buzz", r"零超限|零不可行|零断链|零碰撞|零单机故障", "建议改用客观陈述，如“未发生安全超限/未出现求解不可行”（百篇 1/100）"),
+    ("jargon_ppt_slogans", r"从源头|从根源|(?<!不)厘清|天花板|前瞻化解|安全合规性", "建议改用更平实工科学术表述"),
+    ("jargon_p100_calques", r"硬切换|距致退化|距致衰减|焦向目标|前向焦向|网络网格|三向物理耦合|外生给定|紧充分条件|最小二范数侵入|无偏真值|正前沿|推升|展宽|伪不可行|一次采样周期|百分制归一化", "建议检查并替换为规范工科学术搭配"),
+    ("warn_first_claim", r"首次提出", "百篇“首次”达 63/100（时间首见合法），仅需核实“首次提出”确有查新依据"),
+    ("warn_overclaim_full", r"全面验证", "百篇仅 4/100，建议酌情改用“系统验证/综合验证”"),
+    ("warn_kernel_repeat", r"内核|\bkernel\b", "百篇出现仅 14/100 且篇中位 1 次；若高频堆砌建议按语义直译为“框架/估计器/方法”"),
+    ("warn_bias_underest", r"(?:互相关|共视|重复计数)[^。；\n]{0,20}偏差|\bbias\b[^.;\n]{0,40}(?:correlation|common-ancestor|underestimat)|(?:correlation|common-ancestor)[^.;\n]{0,40}\bbias\b", "“偏差/bias”百篇 87/100 正常；但切勿把“协方差低估”误译为“偏差/bias”！"),
+]
+
+# Legacy v1.5 defensive parenthesis strict threshold (CJK chars or non-math chars)
+DEFENSIVE_PAREN_LEN = 50
 
 CONTEXT_EXEMPT_PATTERNS: Dict[str, Any] = {
     "jargon_gate": re.compile(r"LSTM|GRU|神经网络|注意力|卷积|Transformer|门控循环|门控线性", re.I),
@@ -165,11 +185,15 @@ AI_WORD_BASE_CAPS: Dict[str, int] = {
 }
 
 HYPERBOLIC_CAPS: Dict[str, int] = {
-    "高达": 2,
-    "约为": 0,  # Many thesis checkers prefer 约; kept configurable via --allow-yuewei
     "绝对安全": 0,
     "彻底解决": 0,
     "完全消除": 1,
+}
+
+# Advisory-only hyperbole / style indicators (v1.6: common in graduated theses; never fail strict)
+HYPERBOLIC_WARN_CAPS: Dict[str, int] = {
+    "高达": 2,   # 16/100 graduated theses
+    "约为": 0,   # 66/100 graduated theses
 }
 
 
@@ -292,10 +316,14 @@ def check_parens_and_terms(
     base_dir: Path,
     bare_abbr: Set[str],
     banned_prose: List[Tuple[str, str, str]],
-) -> Tuple[List[str], Dict[str, int]]:
+    warn_prose: Optional[List[Tuple[str, str, str]]] = None,
+) -> Tuple[List[str], List[str], Dict[str, int]]:
     issues: List[str] = []
+    warnings: List[str] = []
+    warn_rules = warn_prose if warn_prose is not None else []
     counts: Dict[str, int] = {
         "zh_paren": 0,
+        "long_defensive_zh_paren": 0,
         "half_prose_paren": 0,
         "en_abs_paren": 0,
         "caption_paren": 0,
@@ -312,6 +340,8 @@ def check_parens_and_terms(
         "prose_double_negative_val": 0,
     }
     for tag, _, _ in banned_prose:
+        counts[tag] = 0
+    for tag, _, _ in warn_rules:
         counts[tag] = 0
 
     seen_abbr: Set[str] = set()
@@ -331,6 +361,7 @@ def check_parens_and_terms(
         in_algo = False
         in_symbols_abbr = False
         math_depth = 0
+        in_math_env = False
         in_tabular = False
         in_tikz = False
         in_thebibliography = False
@@ -407,14 +438,14 @@ def check_parens_and_terms(
             if in_math_env:
                 continue
 
-            # Heading length check (>=18 CJK characters)
+            # Heading length check (>=18 CJK characters; v1.6 advisory warning)
             if is_tex:
                 for hm in re.finditer(r"\\(?:section|subsection|subsubsection)\*?\{([^}]*)\}", ln):
                     htext = re.sub(r"\$[^$]*\$|\\[a-zA-Z]+\{([^}]*)\}", r"\1", hm.group(1))
                     hcjk = len(re.findall(r"[\u4e00-\u9fff]", htext))
                     if hcjk >= 18:
                         counts["long_headings_18"] += 1
-                        issues.append(f"[long_heading>=18] {rel}:{lno} ({hcjk}字): {htext.strip()}")
+                        warnings.append(f"[warn:long_heading>=18] {rel}:{lno} ({hcjk}字): {htext.strip()}")
             else:
                 hm = re.match(r"^(#{2,4})\s+(.+)$", ln.strip())
                 if hm:
@@ -422,9 +453,9 @@ def check_parens_and_terms(
                     hcjk = len(re.findall(r"[\u4e00-\u9fff]", htext))
                     if hcjk >= 18:
                         counts["long_headings_18"] += 1
-                        issues.append(f"[long_heading>=18] {rel}:{lno} ({hcjk}字): {htext.strip()}")
+                        warnings.append(f"[warn:long_heading>=18] {rel}:{lno} ({hcjk}字): {htext.strip()}")
 
-            # English abstract paren & jargon checks
+            # English abstract paren & advisory bias/kernel checks
             if in_abstract_en:
                 ln_nomath = re.sub(r"\$[^$]+\$", " MM ", ln)
                 for _, _, inner in find_matching_parens(ln_nomath, "(", ")"):
@@ -432,7 +463,15 @@ def check_parens_and_terms(
                     if re.fullmatch(r"[A-Za-z0-9\-/]{2,14}|MM", s):
                         continue
                     counts["en_abs_paren"] += 1
-                    issues.append(f"[en_abs_paren] {rel}:{lno}: ({s})")
+                    if len(s) >= DEFENSIVE_PAREN_LEN:
+                        issues.append(f"[en_abs_long_paren] {rel}:{lno}: ({s})")
+                    else:
+                        warnings.append(f"[warn:en_abs_paren] {rel}:{lno}: ({s})")
+                for tag, pat, hint in warn_rules:
+                    if tag in {"warn_bias_underest", "warn_kernel_repeat"}:
+                        for m in re.finditer(pat, ln_nomath, re.I):
+                            counts[tag] += 1
+                            warnings.append(f"[{tag}] {rel}:{lno}: {m.group(0)} ({hint})")
                 continue
 
             # Clean syntax args before paren scanning
@@ -448,7 +487,7 @@ def check_parens_and_terms(
 
             ln_nomath = re.sub(r"\$[^$\n]+\$", " MM ", ln_clean)
 
-            # 1) Full-width parentheses
+            # 1) Full-width parentheses (v1.6: >=50 CJK/chars defensive patch parens stay strict; shorter warn only)
             for _, _, inner in find_matching_parens(ln_nomath, "（", "）"):
                 ok, tag = is_allowed_zh_paren(inner, seen_abbr, in_symbols_abbr, bare_abbr)
                 if not ok:
@@ -457,9 +496,14 @@ def check_parens_and_terms(
                         counts["algo_paren"] += 1
                     if "\\caption{" in ln:
                         counts["caption_paren"] += 1
-                    issues.append(f"[{tag}] {rel}:{lno}: （{inner}） | {ln.strip()[:80]}")
+                    inner_plain = re.sub(r"\s+", "", inner)
+                    if len(inner_plain) >= DEFENSIVE_PAREN_LEN:
+                        counts["long_defensive_zh_paren"] += 1
+                        issues.append(f"[long_defensive_zh_paren] {rel}:{lno} ({len(inner_plain)}字): （{inner[:65]}...）")
+                    else:
+                        warnings.append(f"[warn:{tag}] {rel}:{lno}: （{inner}） | {ln.strip()[:75]}")
 
-            # 2) Half-width prose parentheses outside math
+            # 2) Half-width prose parentheses outside math (v1.6: >=50 strict; shorter warn only)
             is_table_row = in_tabular or (is_tex and "&" in ln and "\\\\" in ln) or (
                 not is_tex and ln.strip().startswith("|") and ln.strip().endswith("|")
             )
@@ -472,9 +516,13 @@ def check_parens_and_terms(
                 if is_table_row and re.fullmatch(r"[A-Za-z/%0-9\^\-\s\\]+", s):
                     continue
                 counts["half_prose_paren"] += 1
-                issues.append(f"[disallowed_half_paren] {rel}:{lno}: ({s}) | {ln.strip()[:80]}")
+                if len(re.sub(r"\s+", "", s)) >= DEFENSIVE_PAREN_LEN:
+                    counts["long_defensive_zh_paren"] += 1
+                    issues.append(f"[long_defensive_half_paren] {rel}:{lno} ({len(s)}字): ({s[:65]}...)")
+                else:
+                    warnings.append(f"[warn:half_paren] {rel}:{lno}: ({s}) | {ln.strip()[:75]}")
 
-            # 3) Terminology & formatting checks
+            # 3) Terminology checks: strict banned_prose vs v1.6 report-only warn_rules
             ln_no_book = re.sub(r"《[^》\n]*》", "", ln_clean)
             for tag, pat, hint in banned_prose:
                 if tag in {"xd_shorthand", "p95_p99"}:
@@ -489,22 +537,35 @@ def check_parens_and_terms(
                     counts[tag] += 1
                     issues.append(f"[{tag}] {rel}:{lno}: {m.group(0)} ({hint}) | {ln.strip()[:75]}")
 
-            # 100.00% in prose (allowed inside tables)
+            for tag, pat, hint in warn_rules:
+                if tag in {"xd_shorthand", "p95_p99"}:
+                    scan_target = ln_nomath
+                elif tag == "jargon_quanshu":
+                    scan_target = ln_no_book
+                else:
+                    scan_target = ln_clean
+                for m in re.finditer(pat, scan_target):
+                    if is_banned_match_exempt(tag, scan_target, m.start(), m.end()):
+                        continue
+                    counts[tag] += 1
+                    warnings.append(f"[{tag}] {rel}:{lno}: {m.group(0)} ({hint}) | {ln.strip()[:75]}")
+
+            # 100.00% in prose (v1.6 advisory warning)
             if not is_table_row:
                 for m in re.finditer(r"100\.00(?:\\?%)", ln_nomath):
                     counts["prose_100_00_pct"] += 1
-                    issues.append(f"[prose_100_00_pct] {rel}:{lno}: 100.00% -> 正文改用 100%")
+                    warnings.append(f"[warn:prose_100_00_pct] {rel}:{lno}: 100.00% -> 正文建议改用 100%")
 
-            # CJK slash and prose double-hyphen outside math & tables
+            # CJK slash and prose double-hyphen outside math & tables (v1.6 advisory warning)
             if not is_table_row and not in_algo and not is_symbols_file:
                 for m in re.finditer(r"[\u4e00-\u9fff]\s*/\s*[\u4e00-\u9fff]", ln_nomath):
                     counts["cjk_slash"] += 1
-                    issues.append(f"[cjk_slash] {rel}:{lno}: {m.group(0)} -> 用“与/或”展开")
+                    warnings.append(f"[warn:cjk_slash] {rel}:{lno}: {m.group(0)} -> 建议用“与/或”展开")
                 for m in re.finditer(r"[\u4e00-\u9fff]\s*--\s*[\u4e00-\u9fff]", ln_nomath):
                     counts["prose_emdash_collage"] += 1
-                    issues.append(f"[prose_dash_collage] {rel}:{lno}: {m.group(0)} -> 改用句号拆句或连接词")
+                    warnings.append(f"[warn:prose_dash_collage] {rel}:{lno}: {m.group(0)} -> 建议改用句号拆句或连接词")
 
-            # 4) Precision Chinese numeric/unit/range/count checks (outside TikZ)
+            # 4) Precision Chinese numeric/unit/range/count checks (outside TikZ; clear syntax bugs stay strict)
             if not in_tikz:
                 cjk_cnt = len(re.findall(r"[\u4e00-\u9fff]", ln_clean))
                 if cjk_cnt >= (2 if is_table_row else 4):
@@ -512,14 +573,14 @@ def check_parens_and_terms(
                     for m in PROSE_NUM_INEQ_UNIT_RE.finditer(ln_clean):
                         ineq_spans.append((m.start(), m.end()))
                         counts["prose_numeric_ineq"] += 1
-                        issues.append(f"[prose_numeric_ineq] {rel}:{lno}: {m.group(0)} -> 中文正文改用“小于/大于/不超过/低于”")
+                        warnings.append(f"[warn:prose_numeric_ineq] {rel}:{lno}: {m.group(0)} -> 中文正文建议改用“小于/大于/不超过/低于”")
                     for m in PROSE_NUM_INEQ_PURE_RE.finditer(ln_clean):
                         if any(not (m.end() <= s or m.start() >= e) for s, e in ineq_spans):
                             continue
                         if re.search(r"=\s*[+-]?$", ln_clean[:m.start()]):
                             continue
                         counts["prose_numeric_ineq"] += 1
-                        issues.append(f"[prose_numeric_ineq] {rel}:{lno}: {m.group(0)} -> 中文正文改用“小于/大于/低于/不超过”")
+                        warnings.append(f"[warn:prose_numeric_ineq] {rel}:{lno}: {m.group(0)} -> 中文正文建议改用“小于/大于/低于/不超过”")
 
                     for m in PROSE_EN_DASH_RANGE_RE.finditer(ln_clean):
                         try:
@@ -529,11 +590,11 @@ def check_parens_and_terms(
                             continue
                         if left_v < right_v:
                             counts["prose_en_dash_range"] += 1
-                            issues.append(f"[prose_en_dash_range] {rel}:{lno}: {m.group(0)} -> 正文用“至/到”，表格用“～”")
+                            warnings.append(f"[warn:prose_en_dash_range] {rel}:{lno}: {m.group(0)} -> 正文建议用“至/到”，表格用“～”")
 
                     for m in PROSE_THOUSANDS_COMMA_RE.finditer(ln_clean):
                         counts["prose_thousands_comma"] += 1
-                        issues.append(f"[prose_thousands_comma] {rel}:{lno}: {m.group(0)} -> 中文正文数字不加英文千分位逗号")
+                        warnings.append(f"[warn:prose_thousands_comma] {rel}:{lno}: {m.group(0)} -> 中文正文数字建议不加英文千分位逗号")
 
                 if cjk_cnt >= 4:
                     for m in PROSE_DOUBLE_NEGATIVE_VAL_RE.finditer(ln_clean):
@@ -556,17 +617,18 @@ def check_parens_and_terms(
                         if re.search(r"第\s*[0-9一二三四五六七八九十]+[、，,与和]\s*$", pre):
                             continue
                         counts["prose_digit2_abstract"] += 1
-                        issues.append(f"[prose_digit2_abstract] {rel}:{lno}: {m.group(0)} -> 叙述性抽象计数 1–4 改用汉字“两”")
+                        warnings.append(f"[warn:prose_digit2_abstract] {rel}:{lno}: {m.group(0)} -> 叙述性抽象计数 1–4 建议改用汉字“两”")
 
-    return issues, counts
+    return issues, warnings, counts
 
 
 def check_style_metrics(
     files: List[Path],
     base_dir: Path,
     allow_yuewei: bool = False,
-) -> Tuple[List[str], Dict[str, object]]:
+) -> Tuple[List[str], List[str], Dict[str, object]]:
     issues: List[str] = []
+    warnings: List[str] = []
     texts: List[Tuple[str, str]] = []
     bold_items_body = 0
 
@@ -605,17 +667,23 @@ def check_style_metrics(
         scaled_cap = max(1 if base_cap <= 2 else 2, math.ceil(base_cap * scale))
         ai_caps_eval[w] = (cnt, scaled_cap)
         if cnt > scaled_cap:
-            issues.append(f"[ai_cap] '{w}' = {cnt} > scaled cap {scaled_cap} (cjk={cjk_n})")
+            warnings.append(f"[warn:ai_cap] '{w}' = {cnt} > scaled cap {scaled_cap} (cjk={cjk_n})")
 
     hyper_eval: Dict[str, Tuple[int, int]] = {}
     for w, base_cap in HYPERBOLIC_CAPS.items():
+        cnt = joined.count(w)
+        scaled_cap = 0 if base_cap == 0 else max(1, math.ceil(base_cap * scale))
+        hyper_eval[w] = (cnt, scaled_cap)
+        if cnt > scaled_cap:
+            issues.append(f"[hyperbole_cap] '{w}' = {cnt} > cap {scaled_cap}")
+    for w, base_cap in HYPERBOLIC_WARN_CAPS.items():
         if w == "约为" and allow_yuewei:
             continue
         cnt = joined.count(w)
         scaled_cap = 0 if base_cap == 0 else max(1, math.ceil(base_cap * scale))
         hyper_eval[w] = (cnt, scaled_cap)
         if cnt > scaled_cap:
-            issues.append(f"[hyperbole_cap] '{w}' = {cnt} > cap {scaled_cap}")
+            warnings.append(f"[warn:hyperbole_soft] '{w}' = {cnt} (百篇常见；仅作风格提醒)")
 
     # Density metrics (per 10k CJK)
     denom_10k = max(cjk_n, 1) / 10000.0
@@ -628,24 +696,25 @@ def check_style_metrics(
 
     bold_cap = max(1, math.ceil(6 * scale))
     if bold_items_body > bold_cap:
-        issues.append(f"[bold_report_items] {bold_items_body} > cap {bold_cap} (主干章节尽量少用加粗列表)")
+        warnings.append(f"[warn:bold_report_items] {bold_items_body} > cap {bold_cap} (主干章节尽量少用加粗列表)")
 
     if cjk_n >= 800:
         if colon_per_10k > 30.0:
-            issues.append(f"[colon_density] {colon_per_10k:.2f}/10k > 30.0/10k")
+            warnings.append(f"[warn:colon_density] {colon_per_10k:.2f}/10k > 30.0/10k")
         if semi_per_10k > 20.0:
-            issues.append(f"[high_semi] {semi_per_10k:.2f}/10k > 20.0/10k")
-        if de_per_10k < 190.0:
-            issues.append(f"[low_de_telegraph] '的' = {de_per_10k:.2f}/10k < 190.0/10k (疑似过度压缩电报体)")
-        if de_per_10k > 480.0:
-            issues.append(f"[high_de_overload] '的' = {de_per_10k:.2f}/10k > 480.0/10k (疑似机械硬塞“的”或长定语链)")
+            warnings.append(f"[warn:high_semi] {semi_per_10k:.2f}/10k > 20.0/10k (百篇 39% > 20，仅提醒)")
+        # v1.6: Relax hard floor on 的/可以/进行; benchmark against 100-thesis median de=378.3/10k
+        if de_per_10k < 250.0:
+            warnings.append(f"[warn:low_de_telegraph] '的' = {de_per_10k:.2f}/10k (百篇中位 378.3/10k，警惕过度压缩电报腔)")
+        if de_per_10k > 500.0:
+            warnings.append(f"[warn:high_de_overload] '的' = {de_per_10k:.2f}/10k > 500.0/10k (疑似机械硬塞“的”或长定语链)")
         if bei_per_10k > 15.0:
-            issues.append(f"[excess_bei_passive] '被' = {bei_per_10k:.2f}/10k > 15.0/10k (被动机翻句偏多)")
+            warnings.append(f"[warn:excess_bei_passive] '被' = {bei_per_10k:.2f}/10k > 15.0/10k (被动机翻句偏多)")
     if cjk_n >= 3000:
         if keyi_per_10k < 4.5:
-            issues.append(f"[low_keyi] '可以' = {keyi_per_10k:.2f}/10k < 4.5/10k")
+            warnings.append(f"[warn:low_keyi] '可以' = {keyi_per_10k:.2f}/10k < 4.5/10k (4 学长实测 25.6–36.5/10k，勿刻意回避)")
         if jinxing_per_10k < 5.0:
-            issues.append(f"[low_jinxing] '进行' = {jinxing_per_10k:.2f}/10k < 5.0/10k")
+            warnings.append(f"[warn:low_jinxing] '进行' = {jinxing_per_10k:.2f}/10k < 5.0/10k (4 学长实测 13.3–29.8/10k，勿刻意回避)")
 
     # Sentence lengths, comma-free clauses, continuous noun chains, single-sentence paragraphs
     sent_lengths: List[int] = []
@@ -719,17 +788,19 @@ def check_style_metrics(
     single_para_pct = (single_sent_paras / max(total_paras, 1)) * 100.0
 
     if len(sent_ge_110) > 0:
-        issues.append(f"[sent_ge_110] {len(sent_ge_110)} sentences >= 110 CJK (must be 0)")
+        warnings.append(f"[warn:sent_ge_110] {len(sent_ge_110)} sentences >= 110 CJK (百篇 100/100 均含，仅提醒可读性)")
     if len(sent_ge_100) > ge100_cap:
-        issues.append(f"[sent_ge_100] {len(sent_ge_100)} sentences >= 100 CJK > cap {ge100_cap}")
+        warnings.append(f"[warn:sent_ge_100] {len(sent_ge_100)} sentences >= 100 CJK > ref {ge100_cap} (百篇中位 37 句，仅提醒)")
     if len(clauses_ge_40) > clauses_40_cap:
-        issues.append(f"[clauses_ge_40] {len(clauses_ge_40)} comma-free clauses >= 40 CJK > cap {clauses_40_cap}")
+        warnings.append(f"[warn:clauses_ge_40] {len(clauses_ge_40)} comma-free clauses >= 40 CJK > ref {clauses_40_cap} (百篇中位 64 处，仅提醒)")
     if sent_lengths and avg_sent > 68.0:
-        issues.append(f"[avg_sent] {avg_sent:.1f} > 68.0 CJK")
+        warnings.append(f"[warn:avg_sent] {avg_sent:.1f} > 68.0 CJK")
     if len(noun_chains_16) > nc_cap:
-        issues.append(f"[noun_chains_16] {len(noun_chains_16)} >=16-CJK noun chains > cap {nc_cap}")
+        warnings.append(f"[warn:noun_chains_16] {len(noun_chains_16)} >=16-CJK noun chains > ref {nc_cap} (4 学长 24–75 处，仅提醒)")
     if total_paras >= 5 and single_para_pct > 22.0:
-        issues.append(f"[single_sent_para] {single_sent_paras}/{total_paras} ({single_para_pct:.1f}%) > 22.0% (存在较多单句成段)")
+        warnings.append(f"[warn:single_sent_para] {single_sent_paras}/{total_paras} ({single_para_pct:.1f}%) > 22.0% (存在较多单句成段)")
+    if len(starved_paras) > 5:
+        warnings.append(f"[warn:starved_paras] {len(starved_paras)} long paras (>=160 CJK) have <120 de/10k (百篇中位仅 1 段，警惕电报压缩腔)")
 
     metrics: Dict[str, object] = {
         "cjk_n": cjk_n,
@@ -755,7 +826,7 @@ def check_style_metrics(
         "clauses_ge_40_samples": clauses_ge_40[:8],
         "noun_chain_samples": noun_chains_16[:8],
     }
-    return issues, metrics
+    return issues, warnings, metrics
 
 
 def check_figure_sources(fig_paths: List[Path], banned_figs: List[Tuple[str, str, str]]) -> List[str]:
@@ -853,10 +924,14 @@ def check_pdf_text(pdf_path: Path, banned_prose: List[Tuple[str, str, str]]) -> 
         # Stop scanning after References / Bibliography heading if present on later pages
         if pno > max(3, int(len(pages) * 0.7)) and re.search(r"^\s*参\s*考\s*文\s*献\s*$", page_txt, flags=re.M):
             break
+        # v1.6 strict: U+037E Greek question mark in extracted PDF text (macOS TimesNewRomanPSMT ToUnicode GID bug)
+        if "\u037e" in page_txt:
+            gcnt = page_txt.count("\u037e")
+            issues.append(f"[pdf:greek_semicolon_u037e] P{pno}: {gcnt}x U+037E (希腊问号映射缺陷，破坏检索切词；建议用 accsupp ActualText={{;}} 修复)")
         flat = re.sub(r"([\u4e00-\u9fff])[ \t]*\n[ \t]*([\u4e00-\u9fff])", r"\1\2", page_txt).replace("\n", " ")
         flat_no_book = re.sub(r"《[^》]*》", "", flat)
         for tag, pat, _ in banned_prose:
-            if tag in {"xd_shorthand", "p95_p99", "homophone_typo"}:
+            if tag in {"xd_shorthand", "homophone_typo"}:
                 continue
             target_txt = flat_no_book if tag == "jargon_quanshu" else flat
             for m in re.finditer(pat, target_txt):
@@ -905,17 +980,20 @@ def main() -> int:
     files, _ = discover_sources(target)
     bare_abbr, banned_prose, banned_figs = load_custom_terms(args.terms)
 
-    pt_issues, pt_counts = check_parens_and_terms(files, base_dir, bare_abbr, banned_prose)
-    st_issues, metrics = check_style_metrics(files, base_dir, allow_yuewei=args.allow_yuewei)
+    pt_issues, pt_warnings, pt_counts = check_parens_and_terms(files, base_dir, bare_abbr, banned_prose, DEFAULT_WARN_PROSE)
+    st_issues, st_warnings, metrics = check_style_metrics(files, base_dir, allow_yuewei=args.allow_yuewei)
     fig_issues = check_figure_sources(args.figs, banned_figs) if args.figs else []
     pdf_issues = check_pdf_text(args.pdf, banned_prose) if args.pdf else []
 
     total = len(pt_issues) + len(st_issues) + len(fig_issues) + len(pdf_issues)
+    total_warnings = len(pt_warnings) + len(st_warnings)
 
     if args.json:
         payload = {
+            "version": "1.6",
             "files": [str(f) for f in files],
             "total_issues": total,
+            "total_warnings": total_warnings,
             "paren_and_term_counts": pt_counts,
             "metrics": metrics,
             "issues": {
@@ -924,13 +1002,17 @@ def main() -> int:
                 "figures": fig_issues,
                 "pdf": pdf_issues,
             },
+            "warnings": {
+                "parens_and_terms": pt_warnings,
+                "style": st_warnings,
+            },
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print(f"=== FILES SCANNED ({len(files)}) ===")
+        print(f"=== FILES SCANNED ({len(files)}) [v1.6] ===")
         print(", ".join(f.name for f in files))
         print("=== PARENS & FORMAT COUNTS ===")
-        print({k: pt_counts[k] for k in ("zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18", "prose_numeric_ineq", "prose_en_dash_range", "prose_thousands_comma", "prose_digit2_abstract", "prose_missing_comma_youzhi", "prose_double_negative_val")})
+        print({k: pt_counts[k] for k in ("zh_paren", "long_defensive_zh_paren", "half_prose_paren", "en_abs_paren", "caption_paren", "algo_paren", "prose_100_00_pct", "cjk_slash", "prose_emdash_collage", "long_headings_18", "prose_numeric_ineq", "prose_en_dash_range", "prose_thousands_comma", "prose_digit2_abstract", "prose_missing_comma_youzhi", "prose_double_negative_val")})
         print("=== STYLE & FLOW METRICS ===")
         for k in ("cjk_n", "avg_sent", "sent_ge_100", "sent_ge_110", "clauses_ge_35", "clauses_ge_40", "noun_chains_16", "single_sent_para", "starved_paras", "de_per_10k", "semi_per_10k", "colon_per_10k", "bei_per_10k", "keyi_per_10k", "jinxing_per_10k", "bold_items_body"):
             print(f"  {k}: {metrics[k]}")
@@ -941,28 +1023,33 @@ def main() -> int:
         if args.pdf:
             print(f"=== PDF ISSUES: {len(pdf_issues)} ===")
         if args.show_samples:
-            for grp_name, grp in (("PARENS/TERMS", pt_issues), ("STYLE", st_issues), ("FIGURES", fig_issues), ("PDF", pdf_issues)):
+            for grp_name, grp in (("PARENS/TERMS (STRICT)", pt_issues), ("STYLE (STRICT)", st_issues), ("FIGURES (STRICT)", fig_issues), ("PDF (STRICT)", pdf_issues)):
+                if grp:
+                    print(f"\n--- {grp_name} ({len(grp)}) ---")
+                    for item in grp[:40]:
+                        print(" ", item)
+            for grp_name, grp in (("ADVISORIES: TERMS/PARENS (REPORT ONLY)", pt_warnings), ("ADVISORIES: STYLE (REPORT ONLY)", st_warnings)):
                 if grp:
                     print(f"\n--- {grp_name} ({len(grp)}) ---")
                     for item in grp[:40]:
                         print(" ", item)
             if metrics["sent_ge_100_samples"]:
-                print("\n--- LONG SENTENCES (>=100 CJK) ---")
+                print("\n--- LONG SENTENCES (>=100 CJK, ADVISORY) ---")
                 for rel, c, snip in metrics["sent_ge_100_samples"]:  # type: ignore[misc]
                     print(f"  {rel} ({c}字): {snip}...")
             if metrics["clauses_ge_40_samples"]:
-                print("\n--- LONG CLAUSES (>=40 CJK) ---")
+                print("\n--- LONG CLAUSES (>=40 CJK, ADVISORY) ---")
                 for rel, c, snip in metrics["clauses_ge_40_samples"]:  # type: ignore[misc]
                     print(f"  {rel} ({c}字): {snip}...")
             if metrics["noun_chain_samples"]:
-                print("\n--- LONG NOUN CHAINS (>=16 CJK) ---")
+                print("\n--- LONG NOUN CHAINS (>=16 CJK, ADVISORY) ---")
                 for rel, seg in metrics["noun_chain_samples"]:  # type: ignore[misc]
                     print(f"  {rel}: {seg}")
             if metrics.get("starved_para_samples"):
-                print("\n--- FUNCTION-WORD-STARVED LONG PARAS (>=160 CJK, <120 de/10k) ---")
+                print("\n--- FUNCTION-WORD-STARVED LONG PARAS (>=160 CJK, <120 de/10k, ADVISORY) ---")
                 for rel, d10k, snip in metrics["starved_para_samples"]:  # type: ignore[misc]
                     print(f"  {rel} (de={d10k}/10k): {snip}...")
-        print(f"\nTOTAL_ISSUES={total} (paren_term={len(pt_issues)}, style={len(st_issues)}, fig={len(fig_issues)}, pdf={len(pdf_issues)})")
+        print(f"\nTOTAL_ISSUES={total} (paren_term={len(pt_issues)}, style={len(st_issues)}, fig={len(fig_issues)}, pdf={len(pdf_issues)}) | TOTAL_WARNINGS={total_warnings}")
 
     if args.mode == "strict" and total > 0:
         return 1
